@@ -20,6 +20,7 @@ import { EcoLogo } from '../components/EcoLogo';
 import { ZegoCallPane } from '../components/ZegoCallPane';
 import { EcoAssistantPanel } from '../components/EcoAssistantPanel';
 import { RaiseHandControls } from '../components/RaiseHandControls';
+import { RoomCalendarPopover } from '../components/RoomCalendarPopover';
 
 export function MeetingRoomPage() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -234,12 +235,15 @@ export function MeetingRoomPage() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             {meeting && roomId && user && (
-              <RaiseHandControls
-                roomId={roomId}
-                hostUid={meeting.hostUid}
-                currentUser={user}
-                onRaisedHandsChange={setRaisedHands}
-              />
+              <>
+                <RoomCalendarPopover currentUser={user} currentMeeting={meeting} />
+                <RaiseHandControls
+                  roomId={roomId}
+                  hostUid={meeting.hostUid}
+                  currentUser={user}
+                  onRaisedHandsChange={setRaisedHands}
+                />
+              </>
             )}
 
             {meeting && (

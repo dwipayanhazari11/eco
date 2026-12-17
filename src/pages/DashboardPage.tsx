@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   collection,
@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import {
   AlertCircle,
+  Calendar,
   CalendarClock,
   CheckCircle2,
   ChevronRight,
@@ -205,6 +206,14 @@ export function DashboardPage() {
             >
               {formatLiveClock(now)}
             </time>
+
+            <Link
+              to="/calendar"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#6D5EF5]/18 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#1C1B33] shadow-xs transition hover:border-[#6D5EF5]/40 hover:bg-white hover:text-[#6D5EF5]"
+            >
+              <Calendar className="h-3.5 w-3.5 text-[#6D5EF5]" aria-hidden="true" />
+              <span>Calendar</span>
+            </Link>
 
             <div className="eco-glass flex items-center gap-2.5 rounded-full py-1 pr-3.5 pl-1.5 shadow-none">
               {user?.photoURL && !avatarFailed ? (
@@ -506,11 +515,17 @@ export function DashboardPage() {
           ) : (
             <ul className="grid gap-3.5">
               {meetings.map((meeting) => {
-                const taskCount = Array.isArray(meeting.tasks) ? meeting.tasks.length : 0;
+                const taskList = Array.isArray(meeting.tasks)
+                  ? meeting.tasks
+                  : Array.isArray(meeting.actionItems)
+                    ? meeting.actionItems
+                    : [];
+                const taskCount = taskList.length;
                 const participantCount = Array.isArray(meeting.participants)
                   ? meeting.participants.length
                   : 0;
                 const isLive = meeting.status === 'live';
+                const isScheduled = meeting.status === 'scheduled';
 
                 return (
                   <li key={meeting.id || meeting.roomId}>
@@ -528,11 +543,15 @@ export function DashboardPage() {
                             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                               isLive
                                 ? 'border-[#6D5EF5]/25 bg-[#6D5EF5]/10 text-[#5344DE]'
-                                : 'border-emerald-600/20 bg-emerald-500/10 text-emerald-800'
+                                : isScheduled
+                                  ? 'border-sky-500/25 bg-sky-500/12 text-sky-800'
+                                  : 'border-emerald-600/20 bg-emerald-500/10 text-emerald-800'
                             }`}
                           >
                             {isLive ? (
                               <Radio className="h-3 w-3 text-[#6D5EF5]" aria-hidden="true" />
+                            ) : isScheduled ? (
+                              <Calendar className="h-3 w-3 text-sky-600" aria-hidden="true" />
                             ) : (
                               <CheckCircle2
                                 className="h-3 w-3 text-emerald-600"
@@ -540,7 +559,7 @@ export function DashboardPage() {
                               />
                             )}
                             <span className="capitalize">
-                              {isLive ? 'Live' : meeting.status || 'Completed'}
+                              {isLive ? 'Live' : isScheduled ? 'Scheduled' : meeting.status || 'Completed'}
                             </span>
                           </span>
                         </div>
@@ -548,14 +567,24 @@ export function DashboardPage() {
                         <p className="line-clamp-1 text-xs text-[#5C5E78]">
                           {meeting.summary?.trim()
                             ? meeting.summary
-                            : 'No saved summary yet — click to inspect tasks and delivery logs.'}
+                            : meeting.description?.trim()
+                              ? meeting.description
+                              : isScheduled
+                                ? 'Scheduled meeting — click to inspect details or open the room.'
+                                : 'No saved summary yet — click to inspect tasks and delivery logs.'}
                         </p>
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-[11px] text-[#5C5E78]">
                           <span className="font-mono font-medium text-[#1C1B33]">
                             {meeting.roomId}
                           </span>
-                          <span>{formatTimestamp(meeting.createdAt)}</span>
+                          <span>
+                            {formatTimestamp(
+                              isScheduled
+                                ? (meeting.scheduledAt ?? meeting.createdAt)
+                                : meeting.createdAt
+                            )}
+                          </span>
                           <span className="inline-flex items-center gap-1">
                             <Users className="h-3.5 w-3.5 text-[#8B8FA8]" aria-hidden="true" />
                             {participantCount} participants

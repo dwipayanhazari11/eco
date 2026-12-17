@@ -1,6 +1,6 @@
 import type { Timestamp } from 'firebase/firestore';
 
-export type MeetingStatus = 'live' | 'completed' | 'ended' | string;
+export type MeetingStatus = 'live' | 'scheduled' | 'completed' | 'ended' | string;
 
 export interface MeetingParticipant {
   uid: string;
@@ -76,10 +76,15 @@ export interface MeetingDocument {
   hostEmail: string;
   participants: Array<MeetingParticipant | string>;
   createdAt: Timestamp | Date | string | number | null;
+  scheduledAt?: Timestamp | Date | string | number | null;
+  durationMinutes?: number;
+  description?: string;
+  invitedEmails?: string[];
   endedAt?: Timestamp | Date | string | number | null;
   status: MeetingStatus;
   liveNotes: Array<MeetingNote | string>;
   tasks: MeetingTask[];
+  actionItems?: MeetingTask[];
   summary: string;
   summaryEmailSent?: boolean;
   emailDeliveryStatus?: 'sent' | 'partial' | 'pending' | 'failed' | 'not_sent' | string;
