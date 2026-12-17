@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { doc, onSnapshot, runTransaction } from 'firebase/firestore';
+import { deleteDoc, doc, onSnapshot, runTransaction } from 'firebase/firestore';
 import {
   AlertCircle,
   Check,
@@ -11,10 +11,15 @@ import {
 } from 'lucide-react';
 import { db } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
-import type { MeetingDocument, MeetingParticipant } from '../types/meeting';
+import type {
+  MeetingDocument,
+  MeetingParticipant,
+  RaisedHandRecord,
+} from '../types/meeting';
 import { EcoLogo } from '../components/EcoLogo';
 import { ZegoCallPane } from '../components/ZegoCallPane';
 import { EcoAssistantPanel } from '../components/EcoAssistantPanel';
+import { RaiseHandControls } from '../components/RaiseHandControls';
 
 export function MeetingRoomPage() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -26,6 +31,7 @@ export function MeetingRoomPage() {
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [raisedHands, setRaisedHands] = useState<RaisedHandRecord[]>([]);
 
   const syncedParticipantKeyRef = useRef<string | null>(null);
 
@@ -130,8 +136,36 @@ export function MeetingRoomPage() {
   };
 
   const handleLeaveRoom = useCallback(() => {
+    if (roomId && user?.uid) {
+      void deleteDoc(doc(db, 'meetings', roomId, 'raisedHands', user.uid)).catch(() => {});
+    }
     navigate('/dashboard');
-  }, [navigate]);
+  }, [navigate, roomId, user?.uid]);
+
+  const userId = user?.uid ?? '';
+  const userName = user?.displayName || 'Participant';
+
+  const zegoVideoStage = useMemo(() => {
+    if (!roomId || !userId) return null;
+    return (
+      <ZegoCallPane
+        roomId={roomId}
+        userId={userId}
+        userName={userName}
+        onLeaveRoom={handleLeaveRoom}
+      />
+    );
+  }, [roomId, userId, userName, handleLeaveRoom]);
+
+  const raisedHandSummaryChip = (() => {
+    if (raisedHands.length === 0) return null;
+    const preview = raisedHands
+      .slice(0, 2)
+      .map((entry, idx) => `${entry.displayName} (#${idx + 1})`)
+      .join(', ');
+    const remaining = raisedHands.length - 2;
+    return remaining > 0 ? `${preview} +${remaining} more` : preview;
+  })();
 
   const participantCount = (() => {
     if (!meeting) return 0;
@@ -157,7 +191,7 @@ export function MeetingRoomPage() {
       <div aria-hidden="true" className="eco-grid-bg pointer-events-none absolute inset-0" />
 
       {/* Crisp Light Frosted Top Bar */}
-      <header className="relative z-10 shrink-0 border-b border-indigo-100 bg-white/80 backdrop-blur-xl">
+      <header className="relative z-50 shrink-0 overflow-visible border-b border-indigo-100 bg-white/80 backdrop-blur-xl">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <EcoLogo size="sm" showWordmark={false} />
@@ -199,6 +233,15 @@ export function MeetingRoomPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {meeting && roomId && user && (
+              <RaiseHandControls
+                roomId={roomId}
+                hostUid={meeting.hostUid}
+                currentUser={user}
+                onRaisedHandsChange={setRaisedHands}
+              />
+            )}
+
             {meeting && (
               <span
                 className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-indigo-100 bg-white/90 px-3 py-1 text-xs font-semibold text-[#1C1B33] shadow-xs tabular-nums"
@@ -273,15 +316,20 @@ export function MeetingRoomPage() {
           {/* Left 70% — Video Stage */}
           <section
             aria-label="Video Call"
-            className="h-[50dvh] w-full shrink-0 lg:h-full lg:w-[70%]"
+            className="relative h-[50dvh] w-full shrink-0 lg:h-full lg:w-[70%]"
           >
+            {raisedHandSummaryChip && (
+              <div
+                aria-live="polite"
+                className="pointer-events-none absolute top-3 left-3 z-30 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full border border-amber-300/85 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-[#1C1B33] shadow-[0_10px_26px_-8px_rgba(245,158,11,0.38)] backdrop-blur-md"
+              >
+                <span aria-hidden="true">✋</span>
+                <span className="truncate">{raisedHandSummaryChip}</span>
+              </div>
+            )}
+
             <div className="h-full w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-[#141622] shadow-sm">
-              <ZegoCallPane
-                roomId={roomId}
-                userId={user.uid}
-                userName={user.displayName || 'Participant'}
-                onLeaveRoom={handleLeaveRoom}
-              />
+              {zegoVideoStage}
             </div>
           </section>
 

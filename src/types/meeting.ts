@@ -52,6 +52,12 @@ export interface KnockDeliveryRecord {
   resolvedAt?: Timestamp | Date | string | number;
 }
 
+export interface RaisedHandRecord {
+  userId: string;
+  displayName: string;
+  raisedAt: Timestamp | Date | string | number | null;
+}
+
 export interface EmailDeliveryRecord {
   recipient?: string;
   email?: string;
