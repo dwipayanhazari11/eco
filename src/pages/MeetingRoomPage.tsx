@@ -1,0 +1,299 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { doc, onSnapshot, runTransaction } from 'firebase/firestore';
+import {
+  AlertCircle,
+  Check,
+  Copy,
+  Loader2,
+  LogOut,
+  Users,
+} from 'lucide-react';
+import { db } from '../lib/firebase';
+import { useAuth } from '../context/AuthContext';
+import type { MeetingDocument, MeetingParticipant } from '../types/meeting';
+import { EcoLogo } from '../components/EcoLogo';
+import { ZegoCallPane } from '../components/ZegoCallPane';
+import { EcoAssistantPanel } from '../components/EcoAssistantPanel';
+
+export function MeetingRoomPage() {
+  const { roomId } = useParams<{ roomId: string }>();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  const [meeting, setMeeting] = useState<MeetingDocument | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const syncedParticipantKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    document.title = meeting?.title
+      ? `${meeting.title} | ECO`
+      : roomId
+        ? `Room ${roomId} | ECO`
+        : 'Meeting Room | ECO';
+  }, [meeting?.title, roomId]);
+
+  useEffect(() => {
+    if (!roomId) {
+      setLoading(false);
+      setNotFound(true);
+      return;
+    }
+
+    setLoading(true);
+    setNotFound(false);
+    setError(null);
+    syncedParticipantKeyRef.current = null;
+
+    const unsubscribe = onSnapshot(
+      doc(db, 'meetings', roomId),
+      (snapshot) => {
+        if (!snapshot.exists()) {
+          setMeeting(null);
+          setNotFound(true);
+          setLoading(false);
+          return;
+        }
+
+        const data = snapshot.data() as Omit<MeetingDocument, 'id'>;
+        setMeeting({
+          id: snapshot.id,
+          ...data,
+          roomId: data.roomId || snapshot.id,
+        });
+        setNotFound(false);
+        setLoading(false);
+      },
+      (err) => {
+        setError(err.message || 'Unable to connect to meeting document in Firestore.');
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [roomId]);
+
+  // Atomically register authenticated participant in meetings/{roomId}.participants without duplicates
+  useEffect(() => {
+    if (!roomId || !user || !meeting) return;
+
+    const syncKey = `${roomId}:${user.uid}`;
+    if (syncedParticipantKeyRef.current === syncKey) return;
+    syncedParticipantKeyRef.current = syncKey;
+
+    const meetingRef = doc(db, 'meetings', roomId);
+
+    void runTransaction(db, async (transaction) => {
+      const snap = await transaction.get(meetingRef);
+      if (!snap.exists()) return;
+
+      const data = snap.data() as Partial<MeetingDocument>;
+      const existingList = Array.isArray(data.participants) ? data.participants : [];
+
+      const alreadyPresent = existingList.some((entry) => {
+        if (typeof entry === 'string') return entry === user.uid;
+        return entry?.uid === user.uid;
+      });
+
+      if (alreadyPresent) return;
+
+      const participantRecord: MeetingParticipant = {
+        uid: user.uid,
+        name: user.displayName || user.email || 'Participant',
+        email: user.email || '',
+        photoURL: user.photoURL || '',
+      };
+
+      transaction.update(meetingRef, {
+        participants: [...existingList, participantRecord],
+      });
+    }).catch(() => {
+      // Allow retry if transient transaction error occurred
+      syncedParticipantKeyRef.current = null;
+    });
+  }, [roomId, user, meeting]);
+
+  const handleCopyInvite = async () => {
+    if (!roomId) return;
+    const inviteUrl = `${window.location.origin}/room/${roomId}`;
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Ignore if clipboard permissions are restricted
+    }
+  };
+
+  const handleLeaveRoom = useCallback(() => {
+    navigate('/dashboard');
+  }, [navigate]);
+
+  const participantCount = (() => {
+    if (!meeting) return 0;
+    const uniqueIds = new Set<string>();
+    if (Array.isArray(meeting.participants)) {
+      for (const entry of meeting.participants) {
+        if (typeof entry === 'string') {
+          if (entry.trim()) uniqueIds.add(entry.trim());
+        } else if (entry && typeof entry === 'object') {
+          const key = entry.uid || entry.email || entry.name;
+          if (key) uniqueIds.add(key);
+        }
+      }
+    }
+    if (user?.uid) {
+      uniqueIds.add(user.uid);
+    }
+    return uniqueIds.size;
+  })();
+
+  return (
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-[#F6F7FB] text-[#1C1B33]">
+      <div aria-hidden="true" className="eco-grid-bg pointer-events-none absolute inset-0" />
+
+      {/* Crisp Light Frosted Top Bar */}
+      <header className="relative z-10 shrink-0 border-b border-indigo-100 bg-white/80 backdrop-blur-xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <EcoLogo size="sm" showWordmark={false} />
+
+            <div className="min-w-0 flex flex-wrap items-center gap-2.5">
+              <h1 className="font-display truncate text-sm font-bold tracking-tight text-[#1C1B33] sm:text-base">
+                {meeting?.title || 'ECO Live Room'}
+              </h1>
+
+              {roomId && (
+                <div className="inline-flex items-center gap-1 rounded-full border border-indigo-100 bg-[#F3F4FC] py-0.5 pr-1 pl-2.5">
+                  <code className="font-mono text-[11px] font-medium text-[#5C5E78]">
+                    {roomId}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={handleCopyInvite}
+                    className={`inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                      copied
+                        ? 'bg-emerald-500/15 text-emerald-700'
+                        : 'bg-white text-[#6D5EF5] shadow-xs hover:bg-[#6D5EF5]/10'
+                    }`}
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="h-3 w-3" aria-hidden="true" />
+                        <span>Copied!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" aria-hidden="true" />
+                        <span>Copy Invite Link</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {meeting && (
+              <span
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-indigo-100 bg-white/90 px-3 py-1 text-xs font-semibold text-[#1C1B33] shadow-xs tabular-nums"
+                title="Participants in room"
+              >
+                <Users className="h-3.5 w-3.5 text-[#6D5EF5]" aria-hidden="true" />
+                <span>{participantCount}</span>
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={handleLeaveRoom}
+              className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50/90 px-3.5 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Leave</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Split Workspace */}
+      {loading ? (
+        <main className="relative z-10 flex flex-1 items-center justify-center p-6">
+          <div className="eco-glass flex flex-col items-center gap-3 rounded-3xl px-8 py-7">
+            <Loader2 className="h-7 w-7 animate-spin text-[#6D5EF5]" aria-hidden="true" />
+            <p className="text-sm font-medium text-[#5C5E78]">
+              Connecting to room <code className="font-mono text-[#1C1B33]">{roomId}</code>…
+            </p>
+          </div>
+        </main>
+      ) : error ? (
+        <main className="relative z-10 flex flex-1 items-center justify-center p-6">
+          <div
+            role="alert"
+            className="eco-glass max-w-md space-y-3 rounded-3xl border-rose-200 bg-rose-50/90 p-7 text-sm text-rose-900"
+          >
+            <div className="flex items-center gap-2 font-semibold">
+              <AlertCircle className="h-5 w-5 text-rose-600" aria-hidden="true" />
+              <span>Unable to load meeting room</span>
+            </div>
+            <p className="text-xs text-rose-800">{error}</p>
+            <Link
+              to="/dashboard"
+              className="inline-flex min-h-9 items-center rounded-full bg-[#6D5EF5] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#5E4EE6]"
+            >
+              Return to Dashboard
+            </Link>
+          </div>
+        </main>
+      ) : notFound || !meeting || !roomId || !user ? (
+        <main className="relative z-10 flex flex-1 items-center justify-center p-6">
+          <div className="eco-glass max-w-md rounded-3xl p-8 text-center">
+            <h2 className="font-display text-xl font-bold text-[#1C1B33]">
+              Meeting room not found
+            </h2>
+            <p className="mt-2 text-sm text-[#5C5E78]">
+              No meeting document exists for room{' '}
+              <code className="font-mono font-medium text-[#1C1B33]">{roomId}</code>.
+            </p>
+            <Link
+              to="/dashboard"
+              className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-full bg-[#6D5EF5] px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5E4EE6]"
+            >
+              Return to Dashboard
+            </Link>
+          </div>
+        </main>
+      ) : (
+        <main className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 p-3 lg:flex-row lg:gap-4 lg:p-4">
+          {/* Left 70% — Video Stage */}
+          <section
+            aria-label="Video Call"
+            className="h-[50dvh] w-full shrink-0 lg:h-full lg:w-[70%]"
+          >
+            <div className="h-full w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-[#141622] shadow-sm">
+              <ZegoCallPane
+                roomId={roomId}
+                userId={user.uid}
+                userName={user.displayName || 'Participant'}
+                onLeaveRoom={handleLeaveRoom}
+              />
+            </div>
+          </section>
+
+          {/* Right 30% — ECO AI Assistant Panel */}
+          <section
+            aria-label="ECO AI Assistant Panel"
+            className="min-h-0 w-full flex-1 lg:h-full lg:w-[30%] lg:flex-none"
+          >
+            <EcoAssistantPanel meeting={meeting} currentUser={user} />
+          </section>
+        </main>
+      )}
+    </div>
+  );
+}
