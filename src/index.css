@@ -25,7 +25,6 @@
   --eco-glass-shadow:
     0 24px 60px -18px rgba(109, 94, 245, 0.16),
     0 10px 28px -12px rgba(28, 27, 51, 0.06);
-  --eco-grid-line: rgba(109, 94, 245, 0.05);
   --eco-skeleton-base: rgba(109, 94, 245, 0.08);
   --eco-skeleton-sheen: rgba(255, 255, 255, 0.72);
   --eco-scroll-thumb: rgba(109, 94, 245, 0.28);
@@ -52,7 +51,6 @@
   --eco-glass-shadow:
     0 24px 60px -18px rgba(0, 0, 0, 0.62),
     0 10px 28px -12px rgba(109, 94, 245, 0.18);
-  --eco-grid-line: rgba(155, 145, 255, 0.055);
   --eco-skeleton-base: rgba(155, 145, 255, 0.1);
   --eco-skeleton-sheen: rgba(155, 145, 255, 0.18);
   --eco-scroll-thumb: rgba(155, 145, 255, 0.3);
@@ -92,14 +90,6 @@ h1, h2, h3, .font-display {
   box-shadow: var(--eco-glass-shadow);
 }
 
-/* Subtle geometric micro-grid pattern (40px x 40px) */
-.eco-grid-bg {
-  background-image:
-    linear-gradient(to right, var(--eco-grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--eco-grid-line) 1px, transparent 1px);
-  background-size: 40px 40px;
-}
-
 /* Subtle inline SVG feTurbulence film-grain overlay */
 .eco-grain {
   pointer-events: none;
@@ -121,70 +111,93 @@ h1, h2, h3, .font-display {
     radial-gradient(circle at 26% 84%, rgba(251, 146, 60, 0.44), transparent 56%);
 }
 
-/* Smooth concentric translucent blue-violet rings radiating from bottom center */
-@keyframes eco-ripple-pulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.55;
-  }
-  50% {
-    transform: scale(1.035);
-    opacity: 0.88;
-  }
-}
-
-.eco-ripple-arc {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: eco-ripple-pulse 8s ease-in-out infinite;
-}
-
-/* Squash-and-stretch knob keyframes for ThemeToggle */
-@keyframes eco-knob-squash-right {
+/* Elastic rubber squash-and-stretch physics for ThemeToggle */
+@keyframes eco-knob-stretch-right {
   0% {
-    transform: translateX(0) scaleX(1) scaleY(1);
+    transform: scale(1, 1);
   }
-  38% {
-    transform: translateX(calc(var(--eco-knob-shift, 22px) * 0.52)) scaleX(1.38) scaleY(0.76);
+  30% {
+    transform: scale(1.58, 0.68);
   }
-  72% {
-    transform: translateX(calc(var(--eco-knob-shift, 22px) * 1.06)) scaleX(0.92) scaleY(1.07);
+  68% {
+    transform: scale(0.84, 1.16);
+  }
+  86% {
+    transform: scale(1.06, 0.95);
   }
   100% {
-    transform: translateX(var(--eco-knob-shift, 22px)) scaleX(1) scaleY(1);
+    transform: scale(1, 1);
   }
 }
 
-@keyframes eco-knob-squash-left {
+@keyframes eco-knob-stretch-left {
   0% {
-    transform: translateX(var(--eco-knob-shift, 22px)) scaleX(1) scaleY(1);
+    transform: scale(1, 1);
   }
-  38% {
-    transform: translateX(calc(var(--eco-knob-shift, 22px) * 0.48)) scaleX(1.38) scaleY(0.76);
+  30% {
+    transform: scale(1.58, 0.68);
   }
-  72% {
-    transform: translateX(calc(var(--eco-knob-shift, 22px) * -0.06)) scaleX(0.92) scaleY(1.07);
+  68% {
+    transform: scale(0.84, 1.16);
+  }
+  86% {
+    transform: scale(1.06, 0.95);
   }
   100% {
-    transform: translateX(0) scaleX(1) scaleY(1);
+    transform: scale(1, 1);
   }
 }
 
-.eco-toggle-knob {
-  transform: translateX(0);
+/* Position glide layer (separated from squash shape deformation) */
+.eco-toggle-glide {
+  transform: translate3d(0, 0, 0);
+  transition: transform 420ms cubic-bezier(0.34, 1.4, 0.64, 1);
   will-change: transform;
 }
 
-.eco-toggle-knob[data-state="dark"] {
-  transform: translateX(var(--eco-knob-shift, 22px));
+.eco-toggle-glide[data-state="dark"] {
+  transform: translate3d(var(--eco-knob-shift, 32px), 0, 0);
 }
 
-.eco-toggle-knob[data-anim="to-dark"] {
-  animation: eco-knob-squash-right 420ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+/* Inner rubber squash shape layer */
+.eco-toggle-squash {
+  transform: scale(1, 1);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 260ms ease,
+    box-shadow 260ms ease;
+  will-change: transform;
 }
 
-.eco-toggle-knob[data-anim="to-light"] {
-  animation: eco-knob-squash-left 420ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+.eco-toggle-squash[data-resting="light"] {
+  transform-origin: left center;
+}
+
+.eco-toggle-squash[data-resting="dark"] {
+  transform-origin: right center;
+}
+
+/* Tactile press-and-hold elastic stretch toward the opposite edge */
+.eco-toggle-btn:active .eco-toggle-squash[data-resting="light"]:not([data-anim]),
+.eco-toggle-btn[data-pressed="true"] .eco-toggle-squash[data-resting="light"]:not([data-anim]) {
+  transform-origin: left center;
+  transform: scaleX(1.28) scaleY(0.88);
+}
+
+.eco-toggle-btn:active .eco-toggle-squash[data-resting="dark"]:not([data-anim]),
+.eco-toggle-btn[data-pressed="true"] .eco-toggle-squash[data-resting="dark"]:not([data-anim]) {
+  transform-origin: right center;
+  transform: scaleX(1.28) scaleY(0.88);
+}
+
+.eco-toggle-squash[data-anim="to-dark"] {
+  transform-origin: left center;
+  animation: eco-knob-stretch-right 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.eco-toggle-squash[data-anim="to-light"] {
+  transform-origin: right center;
+  animation: eco-knob-stretch-left 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* ProgressButton indeterminate sliding sheen */
@@ -279,18 +292,24 @@ h1, h2, h3, .font-display {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .eco-ripple-arc,
   .eco-progress-sheen,
   .eco-skeleton::after,
   .eco-handoff-in,
   .eco-origin-enter,
   .eco-origin-exit,
-  .eco-toggle-knob[data-anim="to-dark"],
-  .eco-toggle-knob[data-anim="to-light"] {
+  .eco-toggle-squash[data-anim="to-dark"],
+  .eco-toggle-squash[data-anim="to-light"] {
     animation: none !important;
   }
 
-  .eco-toggle-knob,
+  .eco-toggle-btn:active .eco-toggle-squash,
+  .eco-toggle-btn[data-pressed="true"] .eco-toggle-squash {
+    transform: none !important;
+  }
+
+  .eco-toggle-glide,
+  .eco-toggle-squash,
+  .eco-toggle-icon,
   .eco-pill-indicator,
   .eco-search-expand {
     transition-duration: 0ms !important;

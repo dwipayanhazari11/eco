@@ -471,10 +471,9 @@ export function CalendarPage() {
 
   return (
     <div className="relative min-h-dvh overflow-x-clip bg-gradient-to-b from-[#F6F7FB] via-[#F2F4FC] to-[#E9EFFD] text-[#1C1B33] dark:from-[#0B0C18] dark:via-[#101225] dark:to-[#131730] dark:text-[#F1F0FB]">
-      <div aria-hidden="true" className="eco-grid-bg pointer-events-none absolute inset-0" />
       <div
         aria-hidden="true"
-        className="eco-mesh-accent pointer-events-none absolute -top-32 right-[10%] h-[22rem] w-[24rem] rounded-full opacity-25 blur-[100px] dark:opacity-18"
+        className="eco-mesh-accent pointer-events-none absolute -top-32 right-[10%] h-[22rem] w-[24rem] rounded-full opacity-22 blur-[105px] dark:opacity-15"
       />
       <div aria-hidden="true" className="eco-grain pointer-events-none absolute inset-0" />
 

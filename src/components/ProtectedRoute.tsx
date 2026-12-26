@@ -10,7 +10,10 @@ function AuthShellSkeleton() {
       aria-label="Verifying your ECO session"
       className="relative flex min-h-dvh flex-col overflow-hidden bg-gradient-to-b from-[#F6F7FB] via-[#F2F4FC] to-[#E9EFFD] text-[#1C1B33] dark:from-[#0B0C18] dark:via-[#101225] dark:to-[#131730] dark:text-[#F1F0FB]"
     >
-      <div aria-hidden="true" className="eco-grid-bg pointer-events-none absolute inset-0" />
+      <div
+        aria-hidden="true"
+        className="eco-mesh-accent pointer-events-none absolute -top-32 right-[10%] h-[22rem] w-[24rem] rounded-full opacity-20 blur-[100px] dark:opacity-14"
+      />
 
       {/* Header Skeleton matching app top bar */}
       <header className="relative z-10 border-b border-[#6D5EF5]/10 bg-white/65 backdrop-blur-xl dark:border-[#9B91FF]/14 dark:bg-[#101223]/78">

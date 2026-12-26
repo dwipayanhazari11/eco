@@ -195,13 +195,11 @@ export function MeetingRoomPage() {
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-[#F6F7FB] text-[#1C1B33] dark:bg-[#0B0C18] dark:text-[#F1F0FB]">
-      <div aria-hidden="true" className="eco-grid-bg pointer-events-none absolute inset-0" />
-
       {/* Crisp Frosted Top Bar */}
       <header className="relative z-50 shrink-0 overflow-visible border-b border-indigo-100 bg-white/80 backdrop-blur-xl dark:border-[#9B91FF]/16 dark:bg-[#101223]/84">
         <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <EcoLogo size="sm" showWordmark={false} />
+            <EcoLogo size="sm" />
 
             <div className="min-w-0 flex flex-wrap items-center gap-2.5">
               <h1 className="font-display truncate text-sm font-bold tracking-tight text-[#1C1B33] sm:text-base dark:text-[#F1F0FB]">
@@ -251,7 +249,7 @@ export function MeetingRoomPage() {
               </span>
             )}
 
-            <ThemeToggle size="sm" />
+            <ThemeToggle compact />
 
             <button
               type="button"

@@ -74,82 +74,16 @@ export function LandingPage() {
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-gradient-to-b from-[#F6F7FB] via-[#EFF2FC] to-[#E3ECFF] text-[#1C1B33] dark:from-[#0B0C18] dark:via-[#101225] dark:to-[#151836] dark:text-[#F1F0FB]">
-      {/* Micro-grid, soft mesh orb, and subtle tactile film grain */}
-      <div aria-hidden="true" className="eco-grid-bg pointer-events-none absolute inset-0" />
+      {/* Soft ambient glow and subtle tactile film grain */}
       <div
         aria-hidden="true"
-        className="eco-mesh-accent pointer-events-none absolute -top-28 right-[8%] h-[26rem] w-[26rem] rounded-full opacity-35 blur-[95px] dark:opacity-22"
+        className="eco-mesh-accent pointer-events-none absolute -top-28 right-[8%] h-[26rem] w-[26rem] rounded-full opacity-30 blur-[105px] dark:opacity-18"
       />
       <div
         aria-hidden="true"
-        className="eco-mesh-accent pointer-events-none absolute -bottom-24 left-1/2 h-[22rem] w-[42rem] -translate-x-1/2 rounded-full opacity-25 blur-[110px] dark:opacity-20"
+        className="eco-mesh-accent pointer-events-none absolute -bottom-24 left-1/2 h-[22rem] w-[42rem] -translate-x-1/2 rounded-full opacity-20 blur-[120px] dark:opacity-15"
       />
       <div aria-hidden="true" className="eco-grain pointer-events-none absolute inset-0" />
-
-      {/* Concentric SVG acoustic ripple arcs radiating from bottom center */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center overflow-hidden"
-      >
-        <svg
-          viewBox="0 0 1200 460"
-          fill="none"
-          className="h-[260px] w-[1100px] max-w-none sm:h-[340px] sm:w-[1320px]"
-        >
-          <defs>
-            <linearGradient id="ecoRippleStroke" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#7DB9FF" stopOpacity="0.15" />
-              <stop offset="50%" stopColor="#6D5EF5" stopOpacity="0.34" />
-              <stop offset="100%" stopColor="#9B91FF" stopOpacity="0.15" />
-            </linearGradient>
-          </defs>
-          <circle
-            cx="600"
-            cy="460"
-            r="170"
-            stroke="url(#ecoRippleStroke)"
-            strokeWidth="1.5"
-            className="eco-ripple-arc"
-            style={{ animationDelay: '0s' }}
-          />
-          <circle
-            cx="600"
-            cy="460"
-            r="260"
-            stroke="url(#ecoRippleStroke)"
-            strokeWidth="1.4"
-            className="eco-ripple-arc"
-            style={{ animationDelay: '1.1s' }}
-          />
-          <circle
-            cx="600"
-            cy="460"
-            r="355"
-            stroke="url(#ecoRippleStroke)"
-            strokeWidth="1.25"
-            className="eco-ripple-arc"
-            style={{ animationDelay: '2.2s' }}
-          />
-          <circle
-            cx="600"
-            cy="460"
-            r="450"
-            stroke="url(#ecoRippleStroke)"
-            strokeWidth="1.15"
-            className="eco-ripple-arc"
-            style={{ animationDelay: '3.3s' }}
-          />
-          <circle
-            cx="600"
-            cy="460"
-            r="550"
-            stroke="url(#ecoRippleStroke)"
-            strokeWidth="1"
-            className="eco-ripple-arc"
-            style={{ animationDelay: '4.4s' }}
-          />
-        </svg>
-      </div>
 
       {/* Minimal Top Header */}
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6 sm:px-8">
