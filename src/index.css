@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -8,19 +10,53 @@
 :root {
   color-scheme: light;
   --eco-bg: #F6F7FB;
+  --eco-surface: #FFFFFF;
+  --eco-surface-muted: #F3F4FC;
   --eco-ink: #1C1B33;
   --eco-ink-secondary: #5C5E78;
   --eco-ink-muted: #8B8FA8;
   --eco-accent: #6D5EF5;
+  --eco-accent-text: #4638CA;
   --eco-periwinkle: #9B91FF;
   --eco-sky: #7DB9FF;
+  --eco-border: rgba(109, 94, 245, 0.14);
   --eco-glass-bg: rgba(255, 255, 255, 0.78);
   --eco-glass-border: rgba(109, 94, 245, 0.14);
   --eco-glass-shadow:
     0 24px 60px -18px rgba(109, 94, 245, 0.16),
     0 10px 28px -12px rgba(28, 27, 51, 0.06);
-  scrollbar-color: rgba(109, 94, 245, 0.28) #F6F7FB;
+  --eco-grid-line: rgba(109, 94, 245, 0.05);
+  --eco-skeleton-base: rgba(109, 94, 245, 0.08);
+  --eco-skeleton-sheen: rgba(255, 255, 255, 0.72);
+  --eco-scroll-thumb: rgba(109, 94, 245, 0.28);
+  --eco-scroll-track: #F6F7FB;
+  scrollbar-color: var(--eco-scroll-thumb) var(--eco-scroll-track);
   accent-color: #6D5EF5;
+}
+
+.dark {
+  color-scheme: dark;
+  --eco-bg: #0B0C18;
+  --eco-surface: #14162A;
+  --eco-surface-muted: #1A1D35;
+  --eco-ink: #F1F0FB;
+  --eco-ink-secondary: #A7AAC8;
+  --eco-ink-muted: #7C80A2;
+  --eco-accent: #6D5EF5;
+  --eco-accent-text: #C5BFFF;
+  --eco-periwinkle: #9B91FF;
+  --eco-sky: #7DB9FF;
+  --eco-border: rgba(155, 145, 255, 0.18);
+  --eco-glass-bg: rgba(20, 22, 42, 0.78);
+  --eco-glass-border: rgba(155, 145, 255, 0.18);
+  --eco-glass-shadow:
+    0 24px 60px -18px rgba(0, 0, 0, 0.62),
+    0 10px 28px -12px rgba(109, 94, 245, 0.18);
+  --eco-grid-line: rgba(155, 145, 255, 0.055);
+  --eco-skeleton-base: rgba(155, 145, 255, 0.1);
+  --eco-skeleton-sheen: rgba(155, 145, 255, 0.18);
+  --eco-scroll-thumb: rgba(155, 145, 255, 0.3);
+  --eco-scroll-track: #0B0C18;
 }
 
 body {
@@ -39,11 +75,11 @@ h1, h2, h3, .font-display {
     height: 10px;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(109, 94, 245, 0.28);
+    background: var(--eco-scroll-thumb);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-track {
-    background: #F6F7FB;
+    background: var(--eco-scroll-track);
   }
 }
 
@@ -56,11 +92,11 @@ h1, h2, h3, .font-display {
   box-shadow: var(--eco-glass-shadow);
 }
 
-/* Subtle geometric micro-grid pattern (40px x 40px, faint periwinkle ~5% opacity) */
+/* Subtle geometric micro-grid pattern (40px x 40px) */
 .eco-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(109, 94, 245, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(109, 94, 245, 0.05) 1px, transparent 1px);
+    linear-gradient(to right, var(--eco-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--eco-grid-line) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 
@@ -70,6 +106,10 @@ h1, h2, h3, .font-display {
   opacity: 0.14;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='ecoNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23ecoNoise)' opacity='0.55'/%3E%3C/svg%3E");
   background-repeat: repeat;
+}
+
+.dark .eco-grain {
+  opacity: 0.08;
 }
 
 /* Soft blurred radial mesh blending sky-blue, violet, orchid, and warm coral */
@@ -99,9 +139,161 @@ h1, h2, h3, .font-display {
   animation: eco-ripple-pulse 8s ease-in-out infinite;
 }
 
+/* Squash-and-stretch knob keyframes for ThemeToggle */
+@keyframes eco-knob-squash-right {
+  0% {
+    transform: translateX(0) scaleX(1) scaleY(1);
+  }
+  38% {
+    transform: translateX(calc(var(--eco-knob-shift, 22px) * 0.52)) scaleX(1.38) scaleY(0.76);
+  }
+  72% {
+    transform: translateX(calc(var(--eco-knob-shift, 22px) * 1.06)) scaleX(0.92) scaleY(1.07);
+  }
+  100% {
+    transform: translateX(var(--eco-knob-shift, 22px)) scaleX(1) scaleY(1);
+  }
+}
+
+@keyframes eco-knob-squash-left {
+  0% {
+    transform: translateX(var(--eco-knob-shift, 22px)) scaleX(1) scaleY(1);
+  }
+  38% {
+    transform: translateX(calc(var(--eco-knob-shift, 22px) * 0.48)) scaleX(1.38) scaleY(0.76);
+  }
+  72% {
+    transform: translateX(calc(var(--eco-knob-shift, 22px) * -0.06)) scaleX(0.92) scaleY(1.07);
+  }
+  100% {
+    transform: translateX(0) scaleX(1) scaleY(1);
+  }
+}
+
+.eco-toggle-knob {
+  transform: translateX(0);
+  will-change: transform;
+}
+
+.eco-toggle-knob[data-state="dark"] {
+  transform: translateX(var(--eco-knob-shift, 22px));
+}
+
+.eco-toggle-knob[data-anim="to-dark"] {
+  animation: eco-knob-squash-right 420ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.eco-toggle-knob[data-anim="to-light"] {
+  animation: eco-knob-squash-left 420ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* ProgressButton indeterminate sliding sheen */
+@keyframes eco-progress-sheen {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(160%);
+  }
+}
+
+.eco-progress-sheen {
+  animation: eco-progress-sheen 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Skeleton shimmer */
+@keyframes eco-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.eco-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--eco-skeleton-base);
+}
+
+.eco-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--eco-skeleton-sheen) 50%,
+    transparent 100%
+  );
+  animation: eco-shimmer 1.5s ease-in-out infinite;
+}
+
+/* Content reveal handoff after skeleton loading */
+@keyframes eco-handoff-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.eco-handoff-in {
+  animation: eco-handoff-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Origin-aware menu & popover transitions */
+@keyframes eco-origin-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes eco-origin-exit {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.92) translateY(-4px);
+  }
+}
+
+.eco-origin-enter {
+  animation: eco-origin-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.eco-origin-exit {
+  animation: eco-origin-exit 150ms cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .eco-ripple-arc {
-    animation: none;
+  .eco-ripple-arc,
+  .eco-progress-sheen,
+  .eco-skeleton::after,
+  .eco-handoff-in,
+  .eco-origin-enter,
+  .eco-origin-exit,
+  .eco-toggle-knob[data-anim="to-dark"],
+  .eco-toggle-knob[data-anim="to-light"] {
+    animation: none !important;
+  }
+
+  .eco-toggle-knob,
+  .eco-pill-indicator,
+  .eco-search-expand {
+    transition-duration: 0ms !important;
   }
 }
 
@@ -115,6 +307,10 @@ dialog::backdrop {
   backdrop-filter: blur(8px);
   overflow: hidden;
   overscroll-behavior: contain;
+}
+
+.dark dialog::backdrop {
+  background-color: rgba(6, 7, 18, 0.68);
 }
 
 :where(a:any-link, button, input, textarea, select, [tabindex]):focus-visible {

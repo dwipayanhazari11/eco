@@ -38,6 +38,7 @@ import {
   toDayKey,
 } from '../lib/calendar';
 import type { MeetingDocument } from '../types/meeting';
+import { useOriginMotion } from './motion';
 
 interface RoomCalendarPopoverProps {
   currentUser: User;
@@ -82,6 +83,7 @@ export function RoomCalendarPopover({
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const popoverMotion = useOriginMotion({ open, corner: 'top-right' });
 
   // Subscribe to user's meetings only while popover is open (or keep fresh)
   useEffect(() => {
@@ -353,15 +355,15 @@ export function RoomCalendarPopover({
         title="Calendar"
         className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition sm:px-3 ${
           open
-            ? 'border-[#6D5EF5]/40 bg-[#F4F3FF] text-[#4638CA] shadow-xs'
-            : 'border-indigo-100 bg-white/90 text-[#1C1B33] shadow-xs hover:border-[#6D5EF5]/35 hover:bg-[#FAF9FF]'
+            ? 'border-[#6D5EF5]/40 bg-[#F4F3FF] text-[#4638CA] shadow-xs dark:border-[#9B91FF]/45 dark:bg-[#24214A] dark:text-[#DFDAFF]'
+            : 'border-indigo-100 bg-white/90 text-[#1C1B33] shadow-xs hover:border-[#6D5EF5]/35 hover:bg-[#FAF9FF] dark:border-[#9B91FF]/22 dark:bg-[#181B33]/90 dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45 dark:hover:bg-[#222645]'
         }`}
       >
-        <Calendar className="h-3.5 w-3.5 text-[#6D5EF5]" aria-hidden="true" />
+        <Calendar className="h-3.5 w-3.5 text-[#6D5EF5] dark:text-[#A9A0FF]" aria-hidden="true" />
         <span className="hidden sm:inline">Calendar</span>
       </button>
 
-      {open &&
+      {popoverMotion.shouldRender &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
@@ -372,14 +374,17 @@ export function RoomCalendarPopover({
             style={{
               top: `${popoverCoords.top}px`,
               right: `${popoverCoords.right}px`,
+              ...popoverMotion.motionStyle,
             }}
-            className="eco-glass fixed z-[100] flex max-h-[min(82dvh,640px)] w-[min(92vw,368px)] flex-col overflow-hidden rounded-2xl border border-indigo-100 bg-white/95 text-[#1C1B33] shadow-[0_22px_60px_-14px_rgba(28,27,51,0.28)] backdrop-blur-xl"
+            className={`${popoverMotion.motionClassName} eco-glass fixed z-[100] flex max-h-[min(82dvh,640px)] w-[min(92vw,368px)] flex-col overflow-hidden rounded-2xl border border-indigo-100 bg-white/95 text-[#1C1B33] shadow-[0_22px_60px_-14px_rgba(28,27,51,0.28)] backdrop-blur-xl dark:border-[#9B91FF]/22 dark:bg-[#14162A]/96 dark:text-[#F1F0FB] dark:shadow-[0_24px_60px_-14px_rgba(0,0,0,0.72)]`}
           >
             {/* Popover Header */}
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-indigo-100/80 bg-[#F8F9FE] px-4 py-3">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-indigo-100/80 bg-[#F8F9FE] px-4 py-3 dark:border-[#9B91FF]/14 dark:bg-[#0F1121]">
               <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-[#6D5EF5]" aria-hidden="true" />
-                <h2 className="font-display text-xs font-bold text-[#1C1B33]">Calendar</h2>
+                <Calendar className="h-4 w-4 text-[#6D5EF5] dark:text-[#A9A0FF]" aria-hidden="true" />
+                <h2 className="font-display text-xs font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
+                  Calendar
+                </h2>
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -390,7 +395,7 @@ export function RoomCalendarPopover({
                   className={`inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
                     showScheduleForm
                       ? 'border-[#6D5EF5] bg-[#6D5EF5] text-white'
-                      : 'border-[#6D5EF5]/25 bg-white text-[#4638CA] hover:bg-[#F4F3FF]'
+                      : 'border-[#6D5EF5]/25 bg-white text-[#4638CA] hover:bg-[#F4F3FF] dark:border-[#9B91FF]/28 dark:bg-[#1E2240] dark:text-[#C5BFFF] dark:hover:bg-[#262B4E]'
                   }`}
                 >
                   <Plus className="h-3 w-3" aria-hidden="true" />
@@ -401,7 +406,7 @@ export function RoomCalendarPopover({
                   href="/calendar"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-7 items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5C5E78] transition hover:border-[#6D5EF5]/40 hover:text-[#1C1B33]"
+                  className="inline-flex min-h-7 items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5C5E78] transition hover:border-[#6D5EF5]/40 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
                 >
                   <span>Open Full</span>
                   <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -414,17 +419,17 @@ export function RoomCalendarPopover({
               {showScheduleForm && (
                 <form
                   onSubmit={handleQuickSchedule}
-                  className="space-y-2.5 rounded-2xl border border-[#6D5EF5]/20 bg-[#F8F9FE] p-3"
+                  className="space-y-2.5 rounded-2xl border border-[#6D5EF5]/20 bg-[#F8F9FE] p-3 dark:border-[#9B91FF]/22 dark:bg-[#0F1121]"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-display text-[11px] font-bold text-[#1C1B33]">
+                    <span className="font-display text-[11px] font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
                       Schedule Follow-Up
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowScheduleForm(false)}
                       aria-label="Close schedule form"
-                      className="rounded-full p-0.5 text-[#5C5E78] hover:bg-white hover:text-[#1C1B33]"
+                      className="rounded-full p-0.5 text-[#5C5E78] hover:bg-white hover:text-[#1C1B33] dark:text-[#A7AAC8] dark:hover:bg-[#1E2240] dark:hover:text-[#F1F0FB]"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -433,9 +438,9 @@ export function RoomCalendarPopover({
                   {scheduleError && (
                     <div
                       role="alert"
-                      className="flex items-start gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-900"
+                      className="flex items-start gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-900 dark:border-rose-400/30 dark:bg-rose-500/15 dark:text-rose-200"
                     >
-                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" aria-hidden="true" />
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-300" aria-hidden="true" />
                       <span>{scheduleError}</span>
                     </div>
                   )}
@@ -448,7 +453,7 @@ export function RoomCalendarPopover({
                     onChange={(e) => setSchedTitle(e.target.value)}
                     placeholder="Follow-up title"
                     maxLength={120}
-                    className="w-full rounded-xl border border-indigo-200/80 bg-white px-2.5 py-1.5 text-xs text-[#1C1B33] placeholder:text-[#8B8FA8]"
+                    className="w-full rounded-xl border border-indigo-200/80 bg-white px-2.5 py-1.5 text-xs text-[#1C1B33] placeholder:text-[#8B8FA8] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2]"
                   />
 
                   <div className="grid grid-cols-2 gap-2">
@@ -458,7 +463,7 @@ export function RoomCalendarPopover({
                       aria-label="Meeting date"
                       value={schedDate}
                       onChange={(e) => setSchedDate(e.target.value)}
-                      className="w-full rounded-xl border border-indigo-200/80 bg-white px-2 py-1.5 text-[11px] text-[#1C1B33]"
+                      className="w-full rounded-xl border border-indigo-200/80 bg-white px-2 py-1.5 text-[11px] text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB]"
                     />
                     <input
                       type="time"
@@ -466,7 +471,7 @@ export function RoomCalendarPopover({
                       aria-label="Start time"
                       value={schedTime}
                       onChange={(e) => setSchedTime(e.target.value)}
-                      className="w-full rounded-xl border border-indigo-200/80 bg-white px-2 py-1.5 text-[11px] text-[#1C1B33]"
+                      className="w-full rounded-xl border border-indigo-200/80 bg-white px-2 py-1.5 text-[11px] text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB]"
                     />
                   </div>
 
@@ -481,7 +486,7 @@ export function RoomCalendarPopover({
                           className={`cursor-pointer rounded-lg border px-2 py-1 text-[10px] font-semibold transition ${
                             schedDuration === mins
                               ? 'border-[#6D5EF5] bg-[#6D5EF5] text-white'
-                              : 'border-indigo-200/80 bg-white text-[#5C5E78]'
+                              : 'border-indigo-200/80 bg-white text-[#5C5E78] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#A7AAC8]'
                           }`}
                         >
                           {mins}m
@@ -508,17 +513,17 @@ export function RoomCalendarPopover({
               {scheduleSuccess && (
                 <div
                   role="status"
-                  className="flex items-center gap-1.5 rounded-xl border border-emerald-600/20 bg-emerald-500/10 px-3 py-2 text-[11px] font-medium text-emerald-900"
+                  className="flex items-center gap-1.5 rounded-xl border border-emerald-600/20 bg-emerald-500/10 px-3 py-2 text-[11px] font-medium text-emerald-900 dark:border-emerald-400/28 dark:bg-emerald-500/15 dark:text-emerald-200"
                 >
-                  <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                   <span className="truncate">{scheduleSuccess}</span>
                 </div>
               )}
 
               {/* Mini Month Grid */}
-              <div className="rounded-2xl border border-indigo-100/80 bg-white/85 p-3">
+              <div className="rounded-2xl border border-indigo-100/80 bg-white/85 p-3 dark:border-[#9B91FF]/16 dark:bg-[#101224]/90">
                 <div className="mb-2.5 flex items-center justify-between gap-2">
-                  <span className="font-display text-xs font-bold text-[#1C1B33]">
+                  <span className="font-display text-xs font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
                     {monthLabel}
                   </span>
                   <div className="flex items-center gap-1">
@@ -530,7 +535,7 @@ export function RoomCalendarPopover({
                         )
                       }
                       aria-label="Previous month"
-                      className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-indigo-100 bg-white text-[#5C5E78] hover:text-[#1C1B33]"
+                      className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-indigo-100 bg-white text-[#5C5E78] hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1B1F3A] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -542,7 +547,7 @@ export function RoomCalendarPopover({
                         )
                       }
                       aria-label="Next month"
-                      className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-indigo-100 bg-white text-[#5C5E78] hover:text-[#1C1B33]"
+                      className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-indigo-100 bg-white text-[#5C5E78] hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1B1F3A] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]"
                     >
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -553,7 +558,7 @@ export function RoomCalendarPopover({
                   {SHORT_WEEKDAYS.map((wd, idx) => (
                     <span
                       key={`${wd}-${idx}`}
-                      className="text-[10px] font-semibold text-[#8B8FA8]"
+                      className="text-[10px] font-semibold text-[#8B8FA8] dark:text-[#7C80A2]"
                     >
                       {wd}
                     </span>
@@ -578,12 +583,12 @@ export function RoomCalendarPopover({
                         aria-pressed={isSelected}
                         className={`flex h-8 cursor-pointer flex-col items-center justify-center rounded-lg border text-[11px] font-semibold tabular-nums transition ${
                           isSelected
-                            ? 'border-[#6D5EF5] bg-[#F4F3FF] text-[#4638CA]'
+                            ? 'border-[#6D5EF5] bg-[#F4F3FF] text-[#4638CA] dark:border-[#9B91FF] dark:bg-[#24214A] dark:text-[#E2DDFF]'
                             : isToday
                               ? 'border-[#6D5EF5]/35 bg-[#6D5EF5] text-white'
                               : inMonth
-                                ? 'border-transparent text-[#1C1B33] hover:bg-[#F3F4FC]'
-                                : 'border-transparent text-[#8B8FA8] hover:bg-[#F3F4FC]/60'
+                                ? 'border-transparent text-[#1C1B33] hover:bg-[#F3F4FC] dark:text-[#F1F0FB] dark:hover:bg-white/[0.06]'
+                                : 'border-transparent text-[#8B8FA8] hover:bg-[#F3F4FC]/60 dark:text-[#666A8C] dark:hover:bg-white/[0.04]'
                         }`}
                       >
                         <span className="leading-none">{cellDate.getDate()}</span>
@@ -592,7 +597,7 @@ export function RoomCalendarPopover({
                             <span
                               aria-hidden="true"
                               className={`h-1 w-1 rounded-full ${
-                                isToday && !isSelected ? 'bg-white' : 'bg-sky-500'
+                                isToday && !isSelected ? 'bg-white' : 'bg-sky-500 dark:bg-sky-400'
                               }`}
                             />
                           )}
@@ -600,7 +605,7 @@ export function RoomCalendarPopover({
                             <span
                               aria-hidden="true"
                               className={`h-1 w-1 rounded-full ${
-                                isToday && !isSelected ? 'bg-amber-200' : 'bg-amber-500'
+                                isToday && !isSelected ? 'bg-amber-200' : 'bg-amber-500 dark:bg-amber-400'
                               }`}
                             />
                           )}
@@ -614,19 +619,19 @@ export function RoomCalendarPopover({
               {/* Selected Day Quick List */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-0.5">
-                  <span className="font-display text-xs font-bold text-[#1C1B33]">
+                  <span className="font-display text-xs font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
                     {selectedDayLabel}
                   </span>
                   {loading && (
                     <Loader2
-                      className="h-3.5 w-3.5 animate-spin text-[#6D5EF5]"
+                      className="h-3.5 w-3.5 animate-spin text-[#6D5EF5] dark:text-[#9B91FF]"
                       aria-hidden="true"
                     />
                   )}
                 </div>
 
                 {selectedDayItems.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-indigo-200/80 bg-[#F8F9FE] px-3 py-4 text-center text-[11px] text-[#5C5E78]">
+                  <p className="rounded-xl border border-dashed border-indigo-200/80 bg-[#F8F9FE] px-3 py-4 text-center text-[11px] text-[#5C5E78] dark:border-[#9B91FF]/22 dark:bg-[#0F1121]/80 dark:text-[#A7AAC8]">
                     No meetings or deadlines on this date.
                   </p>
                 ) : (
@@ -647,15 +652,15 @@ export function RoomCalendarPopover({
                         return (
                           <div
                             key={item.id}
-                            className="space-y-2 rounded-xl border border-sky-500/20 bg-white p-3 shadow-2xs"
+                            className="space-y-2 rounded-xl border border-sky-500/20 bg-white p-3 shadow-2xs dark:border-sky-400/25 dark:bg-[#191C34]"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
-                                <p className="truncate text-xs font-bold text-[#1C1B33]">
+                                <p className="truncate text-xs font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
                                   {item.title}
                                 </p>
-                                <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[#5C5E78]">
-                                  <Clock className="h-3 w-3 text-sky-600" aria-hidden="true" />
+                                <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
+                                  <Clock className="h-3 w-3 text-sky-600 dark:text-sky-400" aria-hidden="true" />
                                   <span>
                                     {formatTimeShort(item.start)} &middot; {item.durationMinutes}m
                                   </span>
@@ -664,8 +669,8 @@ export function RoomCalendarPopover({
                               <span
                                 className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                                   item.isScheduled
-                                    ? 'border-sky-500/25 bg-sky-500/12 text-sky-800'
-                                    : 'border-indigo-200 bg-[#F3F4FC] text-[#5C5E78]'
+                                    ? 'border-sky-500/25 bg-sky-500/12 text-sky-800 dark:border-sky-400/30 dark:bg-sky-500/18 dark:text-sky-200'
+                                    : 'border-indigo-200 bg-[#F3F4FC] text-[#5C5E78] dark:border-[#9B91FF]/20 dark:bg-[#232645] dark:text-[#A7AAC8]'
                                 }`}
                               >
                                 {item.isScheduled ? 'Scheduled' : 'Past'}
@@ -677,7 +682,7 @@ export function RoomCalendarPopover({
                                 href={gcalUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex min-h-7 items-center gap-1 rounded-full border border-indigo-200/80 bg-[#F8F9FE] px-2.5 py-0.5 text-[10px] font-semibold text-[#1C1B33] hover:border-[#6D5EF5]/40"
+                                className="inline-flex min-h-7 items-center gap-1 rounded-full border border-indigo-200/80 bg-[#F8F9FE] px-2.5 py-0.5 text-[10px] font-semibold text-[#1C1B33] hover:border-[#6D5EF5]/40 dark:border-[#9B91FF]/22 dark:bg-[#232645] dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45"
                               >
                                 <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
                                 <span>Add to Google Calendar</span>
@@ -697,7 +702,7 @@ export function RoomCalendarPopover({
                                     filename: `${item.title}-${item.roomId}`,
                                   })
                                 }
-                                className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#5C5E78] hover:border-[#6D5EF5]/40 hover:text-[#1C1B33]"
+                                className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#5C5E78] hover:border-[#6D5EF5]/40 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
                               >
                                 <Download className="h-2.5 w-2.5" aria-hidden="true" />
                                 <span>.ics</span>
@@ -707,12 +712,14 @@ export function RoomCalendarPopover({
                                 <button
                                   type="button"
                                   onClick={() => void handleCopyInvite(item.roomId)}
-                                  className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#6D5EF5] hover:border-[#6D5EF5]/40"
+                                  className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#6D5EF5] hover:border-[#6D5EF5]/40 dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#C5BFFF] dark:hover:border-[#9B91FF]/45"
                                 >
                                   {copiedRoomId === item.roomId ? (
                                     <>
-                                      <Check className="h-2.5 w-2.5 text-emerald-600" aria-hidden="true" />
-                                      <span className="text-emerald-700">Copied!</span>
+                                      <Check className="h-2.5 w-2.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                      <span className="text-emerald-700 dark:text-emerald-200">
+                                        Copied!
+                                      </span>
                                     </>
                                   ) : (
                                     <>
@@ -741,18 +748,18 @@ export function RoomCalendarPopover({
                       return (
                         <div
                           key={item.id}
-                          className="space-y-2 rounded-xl border border-amber-500/25 bg-white p-3 shadow-2xs"
+                          className="space-y-2 rounded-xl border border-amber-500/25 bg-white p-3 shadow-2xs dark:border-amber-400/28 dark:bg-[#191C34]"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="truncate text-xs font-bold text-[#1C1B33]">
+                              <p className="truncate text-xs font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
                                 {item.title}
                               </p>
-                              <p className="mt-0.5 text-[11px] text-[#5C5E78]">
+                              <p className="mt-0.5 text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
                                 {item.assignee} &middot; Due {formatTimeShort(item.dueAt)}
                               </p>
                             </div>
-                            <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/12 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+                            <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/12 px-2 py-0.5 text-[10px] font-semibold text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/18 dark:text-amber-200">
                               Deadline
                             </span>
                           </div>
@@ -762,7 +769,7 @@ export function RoomCalendarPopover({
                               href={gcalDeadlineUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex min-h-7 items-center gap-1 rounded-full border border-indigo-200/80 bg-[#F8F9FE] px-2.5 py-0.5 text-[10px] font-semibold text-[#1C1B33] hover:border-[#6D5EF5]/40"
+                              className="inline-flex min-h-7 items-center gap-1 rounded-full border border-indigo-200/80 bg-[#F8F9FE] px-2.5 py-0.5 text-[10px] font-semibold text-[#1C1B33] hover:border-[#6D5EF5]/40 dark:border-[#9B91FF]/22 dark:bg-[#232645] dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45"
                             >
                               <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
                               <span>Add to Google Calendar</span>
@@ -780,7 +787,7 @@ export function RoomCalendarPopover({
                                   filename: `deadline-${item.title}`,
                                 })
                               }
-                              className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#5C5E78] hover:border-[#6D5EF5]/40 hover:text-[#1C1B33]"
+                              className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#5C5E78] hover:border-[#6D5EF5]/40 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
                             >
                               <Download className="h-2.5 w-2.5" aria-hidden="true" />
                               <span>.ics</span>

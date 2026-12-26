@@ -36,8 +36,8 @@ function DeliveryStatusBadge({ status }: { status?: string }) {
     normalized === 'completed'
   ) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:border-emerald-400/28 dark:bg-emerald-500/15 dark:text-emerald-200">
+        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
         <span className="capitalize">{status ?? normalized}</span>
       </span>
     );
@@ -45,16 +45,16 @@ function DeliveryStatusBadge({ status }: { status?: string }) {
 
   if (normalized === 'failed' || normalized === 'denied') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/25 bg-rose-500/10 px-2.5 py-0.5 text-xs font-medium text-rose-800">
-        <XCircle className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/25 bg-rose-500/10 px-2.5 py-0.5 text-xs font-medium text-rose-800 dark:border-rose-400/30 dark:bg-rose-500/15 dark:text-rose-200">
+        <XCircle className="h-3.5 w-3.5 text-rose-600 dark:text-rose-300" aria-hidden="true" />
         <span className="capitalize">{status ?? normalized}</span>
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#6D5EF5]/20 bg-[#6D5EF5]/10 px-2.5 py-0.5 text-xs font-medium text-[#4638CA]">
-      <Clock className="h-3.5 w-3.5 text-[#6D5EF5]" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#6D5EF5]/20 bg-[#6D5EF5]/10 px-2.5 py-0.5 text-xs font-medium text-[#4638CA] dark:border-[#9B91FF]/28 dark:bg-[#6D5EF5]/20 dark:text-[#C5BFFF]">
+      <Clock className="h-3.5 w-3.5 text-[#6D5EF5] dark:text-[#A9A0FF]" aria-hidden="true" />
       <span className="capitalize">{status ?? 'pending'}</span>
     </span>
   );
@@ -165,38 +165,43 @@ export function PastMeetingDialog({
       onClose={handleDialogClose}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
-      className="m-auto w-[min(94vw,56rem)] max-h-[88dvh] overflow-y-auto rounded-[28px] border border-[#6D5EF5]/18 bg-[#F9FAFF]/95 p-0 text-[#1C1B33] shadow-[0_28px_70px_-16px_rgba(28,27,51,0.28)] backdrop-blur-2xl"
+      className="m-auto w-[min(94vw,56rem)] max-h-[88dvh] overflow-y-auto rounded-[28px] border border-[#6D5EF5]/18 bg-[#F9FAFF]/95 p-0 text-[#1C1B33] shadow-[0_28px_70px_-16px_rgba(28,27,51,0.28)] backdrop-blur-2xl dark:border-[#9B91FF]/22 dark:bg-[#121428]/96 dark:text-[#F1F0FB] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.72)]"
     >
       {meeting && (
         <div className="flex flex-col">
           {/* Header */}
-          <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#6D5EF5]/12 bg-white/85 px-6 py-5 backdrop-blur-xl">
+          <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#6D5EF5]/12 bg-white/85 px-6 py-5 backdrop-blur-xl dark:border-[#9B91FF]/14 dark:bg-[#161932]/90">
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1
                   id="past-meeting-dialog-title"
-                  className="font-display truncate text-xl font-bold text-[#1C1B33]"
+                  className="font-display truncate text-xl font-bold text-[#1C1B33] dark:text-[#F1F0FB]"
                 >
                   {meeting.title || 'Untitled Meeting'}
                 </h1>
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                     meeting.status === 'live'
-                      ? 'border-[#6D5EF5]/25 bg-[#6D5EF5]/10 text-[#5344DE]'
-                      : 'border-emerald-600/20 bg-emerald-500/10 text-emerald-800'
+                      ? 'border-[#6D5EF5]/25 bg-[#6D5EF5]/10 text-[#5344DE] dark:border-[#9B91FF]/28 dark:bg-[#6D5EF5]/20 dark:text-[#C5BFFF]'
+                      : 'border-emerald-600/20 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/28 dark:bg-emerald-500/15 dark:text-emerald-200'
                   }`}
                 >
                   <Radio
                     className={`h-3 w-3 ${
-                      meeting.status === 'live' ? 'text-[#6D5EF5]' : 'text-emerald-600'
+                      meeting.status === 'live'
+                        ? 'text-[#6D5EF5] dark:text-[#A9A0FF]'
+                        : 'text-emerald-600 dark:text-emerald-400'
                     }`}
                     aria-hidden="true"
                   />
                   <span className="capitalize">{meeting.status || 'completed'}</span>
                 </span>
               </div>
-              <p className="text-xs text-[#5C5E78]">
-                Room <code className="font-mono font-medium text-[#1C1B33]">{meeting.roomId}</code>{' '}
+              <p className="text-xs text-[#5C5E78] dark:text-[#A7AAC8]">
+                Room{' '}
+                <code className="font-mono font-medium text-[#1C1B33] dark:text-[#F1F0FB]">
+                  {meeting.roomId}
+                </code>{' '}
                 &middot; Created {formatTimestamp(meeting.createdAt)}
               </p>
             </div>
@@ -219,7 +224,7 @@ export function PastMeetingDialog({
                 autoFocus
                 onClick={() => dialogRef.current?.close()}
                 aria-label="Close meeting details"
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#6D5EF5]/18 bg-white text-[#5C5E78] transition hover:border-[#6D5EF5]/35 hover:text-[#1C1B33]"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#6D5EF5]/18 bg-white text-[#5C5E78] transition hover:border-[#6D5EF5]/35 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -229,17 +234,19 @@ export function PastMeetingDialog({
           <div className="space-y-6 p-6">
             {/* Summary */}
             <section aria-labelledby="summary-section-heading" className="space-y-2.5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#1C1B33]">
-                <FileText className="h-4 w-4 text-[#6D5EF5]" aria-hidden="true" />
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
+                <FileText className="h-4 w-4 text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />
                 <h2 id="summary-section-heading" className="font-display">
                   Saved Summary
                 </h2>
               </div>
-              <div className="rounded-2xl border border-[#6D5EF5]/14 bg-white/85 p-4 text-sm leading-relaxed text-[#1C1B33] shadow-xs">
+              <div className="rounded-2xl border border-[#6D5EF5]/14 bg-white/85 p-4 text-sm leading-relaxed text-[#1C1B33] shadow-xs dark:border-[#9B91FF]/18 dark:bg-[#181B33]/90 dark:text-[#E8E6FA]">
                 {meeting.summary?.trim() ? (
                   <p className="whitespace-pre-wrap">{meeting.summary}</p>
                 ) : (
-                  <p className="text-[#5C5E78]">No summary has been saved for this meeting yet.</p>
+                  <p className="text-[#5C5E78] dark:text-[#A7AAC8]">
+                    No summary has been saved for this meeting yet.
+                  </p>
                 )}
               </div>
             </section>
@@ -247,13 +254,13 @@ export function PastMeetingDialog({
             {/* Task Spreadsheet */}
             <section aria-labelledby="tasks-section-heading" className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#1C1B33]">
-                  <FileSpreadsheet className="h-4 w-4 text-[#6D5EF5]" aria-hidden="true" />
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
+                  <FileSpreadsheet className="h-4 w-4 text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />
                   <h2 id="tasks-section-heading" className="font-display">
                     Task Spreadsheet
                   </h2>
                 </div>
-                <span className="text-xs font-medium text-[#5C5E78]">
+                <span className="text-xs font-medium text-[#5C5E78] dark:text-[#A7AAC8]">
                   {Array.isArray(meeting.tasks) ? meeting.tasks.length : 0} task(s)
                 </span>
               </div>
@@ -263,14 +270,14 @@ export function PastMeetingDialog({
                   tabIndex={0}
                   role="region"
                   aria-labelledby="tasks-table-caption"
-                  className="max-h-72 overflow-auto rounded-2xl border border-[#6D5EF5]/14 bg-white/90 shadow-xs"
+                  className="max-h-72 overflow-auto rounded-2xl border border-[#6D5EF5]/14 bg-white/90 shadow-xs dark:border-[#9B91FF]/18 dark:bg-[#161932]"
                 >
                   <table className="w-full border-collapse text-left text-xs">
                     <caption id="tasks-table-caption" className="visually-hidden">
                       Action items and task spreadsheet for {meeting.title || meeting.roomId}
                     </caption>
-                    <thead className="sticky top-0 z-10 bg-[#F3F4FC] text-[#5C5E78]">
-                      <tr className="border-b border-[#6D5EF5]/12">
+                    <thead className="sticky top-0 z-10 bg-[#F3F4FC] text-[#5C5E78] dark:bg-[#1D203C] dark:text-[#B5B8D4]">
+                      <tr className="border-b border-[#6D5EF5]/12 dark:border-[#9B91FF]/16">
                         <th scope="col" className="px-4 py-3 font-semibold">
                           Task
                         </th>
@@ -288,7 +295,7 @@ export function PastMeetingDialog({
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#6D5EF5]/10 text-[#1C1B33]">
+                    <tbody className="divide-y divide-[#6D5EF5]/10 text-[#1C1B33] dark:divide-[#9B91FF]/12 dark:text-[#F1F0FB]">
                       {meeting.tasks.map((task, idx) => {
                         const label =
                           task.dueWork ||
@@ -307,20 +314,26 @@ export function PastMeetingDialog({
                         const due = task.deadline || task.dueDate || '—';
                         const priority = task.priority || 'medium';
                         return (
-                          <tr key={task.id ?? idx} className="hover:bg-[#F6F7FB]">
-                            <th scope="row" className="px-4 py-3 font-semibold text-[#1C1B33]">
+                          <tr key={task.id ?? idx} className="hover:bg-[#F6F7FB] dark:hover:bg-white/[0.04]">
+                            <th scope="row" className="px-4 py-3 font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
                               {label}
                             </th>
-                            <td className="px-4 py-3 text-[#5C5E78]">
-                              <div className="font-medium text-[#1C1B33]">{assignee}</div>
+                            <td className="px-4 py-3 text-[#5C5E78] dark:text-[#A7AAC8]">
+                              <div className="font-medium text-[#1C1B33] dark:text-[#F1F0FB]">
+                                {assignee}
+                              </div>
                               {memberEmail && memberEmail !== assignee && (
-                                <div className="text-[11px] text-[#5C5E78]">{memberEmail}</div>
+                                <div className="text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
+                                  {memberEmail}
+                                </div>
                               )}
                             </td>
-                            <td className="px-4 py-3 whitespace-nowrap font-mono text-[#5C5E78]">
+                            <td className="px-4 py-3 whitespace-nowrap font-mono text-[#5C5E78] dark:text-[#A7AAC8]">
                               {due}
                             </td>
-                            <td className="px-4 py-3 capitalize text-[#5C5E78]">{priority}</td>
+                            <td className="px-4 py-3 capitalize text-[#5C5E78] dark:text-[#A7AAC8]">
+                              {priority}
+                            </td>
                             <td className="px-4 py-3">
                               <DeliveryStatusBadge status={task.status ?? 'pending'} />
                             </td>
@@ -331,7 +344,7 @@ export function PastMeetingDialog({
                   </table>
                 </div>
               ) : (
-                <div className="rounded-2xl border border-[#6D5EF5]/14 bg-white/85 p-4 text-sm text-[#5C5E78]">
+                <div className="rounded-2xl border border-[#6D5EF5]/14 bg-white/85 p-4 text-sm text-[#5C5E78] dark:border-[#9B91FF]/18 dark:bg-[#181B33]/90 dark:text-[#A7AAC8]">
                   No tasks captured for this meeting yet.
                 </div>
               )}
@@ -341,8 +354,8 @@ export function PastMeetingDialog({
             <div className="grid gap-4 md:grid-cols-2">
               <section aria-labelledby="email-delivery-heading" className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-[#1C1B33]">
-                    <Mail className="h-4 w-4 text-[#6D5EF5]" aria-hidden="true" />
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
+                    <Mail className="h-4 w-4 text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />
                     <h2 id="email-delivery-heading" className="font-display">
                       Email Delivery Status
                     </h2>
@@ -356,7 +369,7 @@ export function PastMeetingDialog({
                     />
                   )}
                 </div>
-                <div className="rounded-2xl border border-[#6D5EF5]/14 bg-white/85 p-4 shadow-xs">
+                <div className="rounded-2xl border border-[#6D5EF5]/14 bg-white/85 p-4 shadow-xs dark:border-[#9B91FF]/18 dark:bg-[#181B33]/90">
                   {emailRecords.length > 0 ? (
                     <ul className="space-y-2.5">
                       {emailRecords.map((rec, index) => (
@@ -365,11 +378,11 @@ export function PastMeetingDialog({
                           className="flex items-center justify-between gap-3 text-xs"
                         >
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-[#1C1B33]">
+                            <p className="truncate font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
                               {rec.name || rec.email || rec.recipient || 'Participant'}
                             </p>
                             {(rec.email || rec.recipient) && rec.name && (
-                              <p className="truncate text-[#5C5E78]">
+                              <p className="truncate text-[#5C5E78] dark:text-[#A7AAC8]">
                                 {rec.email || rec.recipient}
                               </p>
                             )}
@@ -379,7 +392,7 @@ export function PastMeetingDialog({
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-xs text-[#5C5E78]">
+                    <p className="text-xs text-[#5C5E78] dark:text-[#A7AAC8]">
                       {meeting.emailDeliveryStatus
                         ? `Overall status: ${meeting.emailDeliveryStatus}`
                         : 'No summary emails dispatched yet.'}
@@ -390,15 +403,15 @@ export function PastMeetingDialog({
 
               <section aria-labelledby="knock-delivery-heading" className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-[#1C1B33]">
-                    <BellRing className="h-4 w-4 text-[#6D5EF5]" aria-hidden="true" />
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
+                    <BellRing className="h-4 w-4 text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />
                     <h2 id="knock-delivery-heading" className="font-display">
                       Knock &amp; Admission Status
                     </h2>
                   </div>
                   {meeting.knockStatus && <DeliveryStatusBadge status={meeting.knockStatus} />}
                 </div>
-                <div className="rounded-2xl border border-[#6D5EF5]/14 bg-white/85 p-4 shadow-xs">
+                <div className="rounded-2xl border border-[#6D5EF5]/14 bg-white/85 p-4 shadow-xs dark:border-[#9B91FF]/18 dark:bg-[#181B33]/90">
                   {knockRecords.length > 0 ? (
                     <ul className="space-y-2.5">
                       {knockRecords.map((knock, index) => (
@@ -407,11 +420,13 @@ export function PastMeetingDialog({
                           className="flex items-center justify-between gap-3 text-xs"
                         >
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-[#1C1B33]">
+                            <p className="truncate font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
                               {knock.name || knock.email || 'Guest'}
                             </p>
                             {knock.email && knock.name && (
-                              <p className="truncate text-[#5C5E78]">{knock.email}</p>
+                              <p className="truncate text-[#5C5E78] dark:text-[#A7AAC8]">
+                                {knock.email}
+                              </p>
                             )}
                           </div>
                           <DeliveryStatusBadge status={knock.status} />
@@ -419,7 +434,9 @@ export function PastMeetingDialog({
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-xs text-[#5C5E78]">No knock requests recorded yet.</p>
+                    <p className="text-xs text-[#5C5E78] dark:text-[#A7AAC8]">
+                      No knock requests recorded yet.
+                    </p>
                   )}
                 </div>
               </section>

@@ -17,6 +17,7 @@ import { db } from '../lib/firebase';
 import { playRaiseHandChime } from '../lib/sound';
 import { timestampToMillis } from '../lib/roomUtils';
 import type { RaisedHandRecord } from '../types/meeting';
+import { useOriginMotion } from './motion';
 
 interface RaiseHandControlsProps {
   roomId: string;
@@ -85,6 +86,7 @@ export function RaiseHandControls({
   onRaisedHandsChangeRef.current = onRaisedHandsChange;
 
   const isHost = currentUser.uid === hostUid;
+  const queueMotion = useOriginMotion({ open: queueOpen, corner: 'top-right' });
   const currentDisplayName =
     currentUser.displayName?.trim() ||
     (currentUser.email ? currentUser.email.split('@')[0] : 'Participant');
@@ -324,11 +326,11 @@ export function RaiseHandControls({
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-16 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-amber-300/80 bg-white/95 px-4 py-2 text-xs font-semibold text-[#1C1B33] shadow-[0_12px_32px_-8px_rgba(245,158,11,0.3)] backdrop-blur-xl"
+          className="fixed top-16 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-amber-300/80 bg-white/95 px-4 py-2 text-xs font-semibold text-[#1C1B33] shadow-[0_12px_32px_-8px_rgba(245,158,11,0.3)] backdrop-blur-xl dark:border-amber-400/40 dark:bg-[#191C36]/95 dark:text-[#FEF3C7]"
         >
           <span
             aria-hidden="true"
-            className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-amber-700"
+            className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/25 dark:text-amber-300"
           >
             <Hand className="h-3.5 w-3.5" />
           </span>
@@ -337,7 +339,7 @@ export function RaiseHandControls({
             type="button"
             onClick={() => setToastMessage(null)}
             aria-label="Dismiss raised hand notification"
-            className="rounded-full p-0.5 text-[#8B8FA8] transition hover:bg-amber-50 hover:text-[#1C1B33]"
+            className="rounded-full p-0.5 text-[#8B8FA8] transition hover:bg-amber-50 hover:text-[#1C1B33] dark:text-[#A7AAC8] dark:hover:bg-amber-500/20 dark:hover:text-[#FEF3C7]"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -362,21 +364,21 @@ export function RaiseHandControls({
         }
         className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
           isHandRaised
-            ? 'border-amber-300 bg-amber-100/95 text-amber-950 shadow-[0_4px_14px_-4px_rgba(245,158,11,0.4)] hover:bg-amber-200/85'
-            : 'border-indigo-100 bg-white/90 text-[#1C1B33] shadow-xs hover:border-[#6D5EF5]/35 hover:bg-[#FAF9FF]'
+            ? 'border-amber-300 bg-amber-100/95 text-amber-950 shadow-[0_4px_14px_-4px_rgba(245,158,11,0.4)] hover:bg-amber-200/85 dark:border-amber-400/50 dark:bg-amber-500/22 dark:text-amber-100 dark:hover:bg-amber-500/30'
+            : 'border-indigo-100 bg-white/90 text-[#1C1B33] shadow-xs hover:border-[#6D5EF5]/35 hover:bg-[#FAF9FF] dark:border-[#9B91FF]/22 dark:bg-[#181B33]/90 dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45 dark:hover:bg-[#222645]'
         }`}
       >
         {toggling ? (
           <Loader2
             className={`h-3.5 w-3.5 animate-spin ${
-              isHandRaised ? 'text-amber-700' : 'text-[#6D5EF5]'
+              isHandRaised ? 'text-amber-700 dark:text-amber-300' : 'text-[#6D5EF5] dark:text-[#A9A0FF]'
             }`}
             aria-hidden="true"
           />
         ) : (
           <Hand
             className={`h-3.5 w-3.5 ${
-              isHandRaised ? 'text-amber-700' : 'text-[#6D5EF5]'
+              isHandRaised ? 'text-amber-700 dark:text-amber-300' : 'text-[#6D5EF5] dark:text-[#A9A0FF]'
             }`}
             aria-hidden="true"
           />
@@ -395,8 +397,8 @@ export function RaiseHandControls({
         title="View raised hands queue"
         className={`inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums transition ${
           raisedHands.length > 0
-            ? 'border-amber-300/90 bg-amber-50/95 text-amber-900 hover:bg-amber-100/80'
-            : 'border-indigo-100 bg-white/90 text-[#5C5E78] hover:border-[#6D5EF5]/35 hover:text-[#1C1B33]'
+            ? 'border-amber-300/90 bg-amber-50/95 text-amber-900 hover:bg-amber-100/80 dark:border-amber-400/45 dark:bg-amber-500/20 dark:text-amber-100 dark:hover:bg-amber-500/30'
+            : 'border-indigo-100 bg-white/90 text-[#5C5E78] hover:border-[#6D5EF5]/35 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#181B33]/90 dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]'
         }`}
       >
         <span aria-hidden="true">✋</span>
@@ -404,7 +406,7 @@ export function RaiseHandControls({
       </button>
 
       {/* Raised Hands Queue Popover (portaled to body with z-[100] so nothing clips or overlaps it) */}
-      {queueOpen &&
+      {queueMotion.shouldRender &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
@@ -415,13 +417,14 @@ export function RaiseHandControls({
             style={{
               top: `${popoverCoords.top}px`,
               right: `${popoverCoords.right}px`,
+              ...queueMotion.motionStyle,
             }}
-            className="eco-glass fixed z-[100] w-80 overflow-hidden rounded-2xl border border-indigo-100 bg-white/95 p-0 text-[#1C1B33] shadow-[0_20px_56px_-12px_rgba(28,27,51,0.28)] backdrop-blur-xl"
+            className={`${queueMotion.motionClassName} eco-glass fixed z-[100] w-80 overflow-hidden rounded-2xl border border-indigo-100 bg-white/95 p-0 text-[#1C1B33] shadow-[0_20px_56px_-12px_rgba(28,27,51,0.28)] backdrop-blur-xl dark:border-[#9B91FF]/22 dark:bg-[#14162A]/96 dark:text-[#F1F0FB] dark:shadow-[0_24px_60px_-14px_rgba(0,0,0,0.7)]`}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-indigo-100/80 bg-[#F8F9FE] px-4 py-3">
+            <div className="flex items-center justify-between gap-2 border-b border-indigo-100/80 bg-[#F8F9FE] px-4 py-3 dark:border-[#9B91FF]/14 dark:bg-[#0F1121]">
               <div className="flex items-center gap-2">
-                <Hand className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                <h2 className="font-display text-xs font-bold text-[#1C1B33]">
+                <Hand className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                <h2 className="font-display text-xs font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
                   Raised Hands ({raisedHands.length})
                 </h2>
               </div>
@@ -431,7 +434,7 @@ export function RaiseHandControls({
                   type="button"
                   onClick={() => void handleLowerAll()}
                   disabled={loweringAll}
-                  className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50"
+                  className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50 dark:border-amber-400/35 dark:bg-amber-500/20 dark:text-amber-100 dark:hover:bg-amber-500/30"
                 >
                   {loweringAll ? 'Lowering…' : 'Lower all'}
                 </button>
@@ -440,11 +443,13 @@ export function RaiseHandControls({
 
             <div className="max-h-72 overflow-y-auto p-2.5">
               {raisedHands.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-indigo-200/80 bg-[#F8F9FE] px-4 py-6 text-center">
-                  <p className="text-xs font-medium text-[#1C1B33]">No hands raised</p>
-                  <p className="mt-1 text-[11px] text-[#5C5E78]">
+                <div className="rounded-xl border border-dashed border-indigo-200/80 bg-[#F8F9FE] px-4 py-6 text-center dark:border-[#9B91FF]/22 dark:bg-[#0F1121]/80">
+                  <p className="text-xs font-medium text-[#1C1B33] dark:text-[#F1F0FB]">
+                    No hands raised
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
                     Press{' '}
-                    <kbd className="rounded border border-indigo-200 bg-white px-1.5 py-0.5 font-mono text-[10px]">
+                    <kbd className="rounded border border-indigo-200 bg-white px-1.5 py-0.5 font-mono text-[10px] dark:border-[#9B91FF]/28 dark:bg-[#1E2240] dark:text-[#F1F0FB]">
                       Ctrl+Alt+H
                     </kbd>{' '}
                     to raise your hand.
@@ -462,34 +467,34 @@ export function RaiseHandControls({
                         key={entry.userId}
                         className={`flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2 ${
                           isSelf
-                            ? 'border-amber-200/90 bg-amber-50/70'
-                            : 'border-indigo-100/70 bg-white'
+                            ? 'border-amber-200/90 bg-amber-50/70 dark:border-amber-400/35 dark:bg-amber-500/14'
+                            : 'border-indigo-100/70 bg-white dark:border-[#9B91FF]/14 dark:bg-[#191C34]'
                         }`}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="w-5 shrink-0 font-mono text-[11px] font-bold text-[#6D5EF5] tabular-nums">
+                          <span className="w-5 shrink-0 font-mono text-[11px] font-bold text-[#6D5EF5] tabular-nums dark:text-[#A9A0FF]">
                             #{position}
                           </span>
 
                           <div
                             aria-hidden="true"
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#6D5EF5]/12 text-[11px] font-bold text-[#5344DE]"
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#6D5EF5]/12 text-[11px] font-bold text-[#5344DE] dark:bg-[#6D5EF5]/28 dark:text-[#DCD7FF]"
                           >
                             {getInitials(entry.displayName)}
                           </div>
 
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <p className="truncate text-xs font-semibold text-[#1C1B33]">
+                              <p className="truncate text-xs font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
                                 {entry.displayName}
                               </p>
                               {isSelf && (
-                                <span className="shrink-0 rounded-full bg-[#6D5EF5]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[#5344DE]">
+                                <span className="shrink-0 rounded-full bg-[#6D5EF5]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[#5344DE] dark:bg-[#6D5EF5]/28 dark:text-[#D5D0FF]">
                                   (You)
                                 </span>
                               )}
                             </div>
-                            <p className="text-[10px] text-[#5C5E78]">
+                            <p className="text-[10px] text-[#5C5E78] dark:text-[#A7AAC8]">
                               {formatRelativeRaisedTime(entry.raisedAt, nowMs)}
                             </p>
                           </div>
@@ -501,7 +506,7 @@ export function RaiseHandControls({
                             onClick={() => void handleLowerParticipant(entry.userId)}
                             disabled={loweringId === entry.userId}
                             aria-label={`Lower ${entry.displayName}'s hand`}
-                            className="inline-flex min-h-7 shrink-0 cursor-pointer items-center rounded-full border border-indigo-200/80 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5C5E78] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+                            className="inline-flex min-h-7 shrink-0 cursor-pointer items-center rounded-full border border-indigo-200/80 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5C5E78] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 dark:border-[#9B91FF]/22 dark:bg-[#232645] dark:text-[#A7AAC8] dark:hover:border-rose-400/35 dark:hover:bg-rose-500/18 dark:hover:text-rose-200"
                           >
                             {loweringId === entry.userId ? '…' : 'Lower'}
                           </button>

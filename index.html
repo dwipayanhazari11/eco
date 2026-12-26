@@ -3,7 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('eco-theme');
+          var isDark =
+            stored === 'dark' ||
+            (stored !== 'light' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          root.classList.toggle('dark', isDark);
+          root.style.colorScheme = isDark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
     <title>ECO — Collaborative Meetings &amp; Intelligence</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,7 +27,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#F6F7FB] font-sans text-[#1C1B33] antialiased selection:bg-[#6D5EF5]/15 selection:text-[#1C1B33]">
+  <body class="bg-[#F6F7FB] font-sans text-[#1C1B33] antialiased selection:bg-[#6D5EF5]/15 selection:text-[#1C1B33] dark:bg-[#0B0C18] dark:text-[#F1F0FB] dark:selection:bg-[#6D5EF5]/35 dark:selection:text-[#F1F0FB]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

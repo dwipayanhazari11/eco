@@ -32,7 +32,7 @@ export function EcoLogo({
   return (
     <div className={`inline-flex items-center gap-2.5 ${className}`}>
       <div
-        className={`relative flex shrink-0 items-center justify-center overflow-hidden border border-[#6D5EF5]/20 bg-white/85 shadow-[0_8px_22px_-8px_rgba(109,94,245,0.28)] backdrop-blur-md ${tokens.badge}`}
+        className={`relative flex shrink-0 items-center justify-center overflow-hidden border border-[#6D5EF5]/20 bg-white/85 shadow-[0_8px_22px_-8px_rgba(109,94,245,0.28)] backdrop-blur-md dark:border-[#9B91FF]/28 dark:bg-[#191C36]/90 dark:shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)] ${tokens.badge}`}
       >
         <div
           aria-hidden="true"
@@ -72,7 +72,7 @@ export function EcoLogo({
 
       {showWordmark && (
         <span
-          className={`font-display font-bold tracking-tight text-[#1C1B33] ${tokens.text}`}
+          className={`font-display font-bold tracking-tight text-[#1C1B33] dark:text-[#F1F0FB] ${tokens.text}`}
         >
           ECO
         </span>

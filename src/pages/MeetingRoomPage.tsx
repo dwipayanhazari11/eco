@@ -17,6 +17,7 @@ import type {
   RaisedHandRecord,
 } from '../types/meeting';
 import { EcoLogo } from '../components/EcoLogo';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { ZegoCallPane } from '../components/ZegoCallPane';
 import { EcoAssistantPanel } from '../components/EcoAssistantPanel';
 import { RaiseHandControls } from '../components/RaiseHandControls';
@@ -188,23 +189,23 @@ export function MeetingRoomPage() {
   })();
 
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden bg-[#F6F7FB] text-[#1C1B33]">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-[#F6F7FB] text-[#1C1B33] dark:bg-[#0B0C18] dark:text-[#F1F0FB]">
       <div aria-hidden="true" className="eco-grid-bg pointer-events-none absolute inset-0" />
 
-      {/* Crisp Light Frosted Top Bar */}
-      <header className="relative z-50 shrink-0 overflow-visible border-b border-indigo-100 bg-white/80 backdrop-blur-xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+      {/* Crisp Frosted Top Bar */}
+      <header className="relative z-50 shrink-0 overflow-visible border-b border-indigo-100 bg-white/80 backdrop-blur-xl dark:border-[#9B91FF]/16 dark:bg-[#101223]/84">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <EcoLogo size="sm" showWordmark={false} />
 
             <div className="min-w-0 flex flex-wrap items-center gap-2.5">
-              <h1 className="font-display truncate text-sm font-bold tracking-tight text-[#1C1B33] sm:text-base">
+              <h1 className="font-display truncate text-sm font-bold tracking-tight text-[#1C1B33] sm:text-base dark:text-[#F1F0FB]">
                 {meeting?.title || 'ECO Live Room'}
               </h1>
 
               {roomId && (
-                <div className="inline-flex items-center gap-1 rounded-full border border-indigo-100 bg-[#F3F4FC] py-0.5 pr-1 pl-2.5">
-                  <code className="font-mono text-[11px] font-medium text-[#5C5E78]">
+                <div className="inline-flex items-center gap-1 rounded-full border border-indigo-100 bg-[#F3F4FC] py-0.5 pr-1 pl-2.5 dark:border-[#9B91FF]/18 dark:bg-[#181B33]">
+                  <code className="font-mono text-[11px] font-medium text-[#5C5E78] dark:text-[#A7AAC8]">
                     {roomId}
                   </code>
                   <button
@@ -212,8 +213,8 @@ export function MeetingRoomPage() {
                     onClick={handleCopyInvite}
                     className={`inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
                       copied
-                        ? 'bg-emerald-500/15 text-emerald-700'
-                        : 'bg-white text-[#6D5EF5] shadow-xs hover:bg-[#6D5EF5]/10'
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200'
+                        : 'bg-white text-[#6D5EF5] shadow-xs hover:bg-[#6D5EF5]/10 dark:bg-[#232645] dark:text-[#C5BFFF] dark:hover:bg-[#6D5EF5]/28'
                     }`}
                   >
                     {copied ? (
@@ -233,7 +234,7 @@ export function MeetingRoomPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {meeting && roomId && user && (
               <>
                 <RoomCalendarPopover currentUser={user} currentMeeting={meeting} />
@@ -248,18 +249,20 @@ export function MeetingRoomPage() {
 
             {meeting && (
               <span
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-indigo-100 bg-white/90 px-3 py-1 text-xs font-semibold text-[#1C1B33] shadow-xs tabular-nums"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-indigo-100 bg-white/90 px-3 py-1 text-xs font-semibold text-[#1C1B33] shadow-xs tabular-nums dark:border-[#9B91FF]/20 dark:bg-[#181B33]/90 dark:text-[#F1F0FB]"
                 title="Participants in room"
               >
-                <Users className="h-3.5 w-3.5 text-[#6D5EF5]" aria-hidden="true" />
+                <Users className="h-3.5 w-3.5 text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />
                 <span>{participantCount}</span>
               </span>
             )}
 
+            <ThemeToggle size="sm" />
+
             <button
               type="button"
               onClick={handleLeaveRoom}
-              className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50/90 px-3.5 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+              className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50/90 px-3.5 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-400/30 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Leave</span>
@@ -272,9 +275,10 @@ export function MeetingRoomPage() {
       {loading ? (
         <main className="relative z-10 flex flex-1 items-center justify-center p-6">
           <div className="eco-glass flex flex-col items-center gap-3 rounded-3xl px-8 py-7">
-            <Loader2 className="h-7 w-7 animate-spin text-[#6D5EF5]" aria-hidden="true" />
-            <p className="text-sm font-medium text-[#5C5E78]">
-              Connecting to room <code className="font-mono text-[#1C1B33]">{roomId}</code>…
+            <Loader2 className="h-7 w-7 animate-spin text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />
+            <p className="text-sm font-medium text-[#5C5E78] dark:text-[#A7AAC8]">
+              Connecting to room{' '}
+              <code className="font-mono text-[#1C1B33] dark:text-[#F1F0FB]">{roomId}</code>…
             </p>
           </div>
         </main>
@@ -282,13 +286,13 @@ export function MeetingRoomPage() {
         <main className="relative z-10 flex flex-1 items-center justify-center p-6">
           <div
             role="alert"
-            className="eco-glass max-w-md space-y-3 rounded-3xl border-rose-200 bg-rose-50/90 p-7 text-sm text-rose-900"
+            className="eco-glass max-w-md space-y-3 rounded-3xl border-rose-200 bg-rose-50/90 p-7 text-sm text-rose-900 dark:border-rose-400/30 dark:bg-rose-950/55 dark:text-rose-100"
           >
             <div className="flex items-center gap-2 font-semibold">
-              <AlertCircle className="h-5 w-5 text-rose-600" aria-hidden="true" />
+              <AlertCircle className="h-5 w-5 text-rose-600 dark:text-rose-300" aria-hidden="true" />
               <span>Unable to load meeting room</span>
             </div>
-            <p className="text-xs text-rose-800">{error}</p>
+            <p className="text-xs text-rose-800 dark:text-rose-200">{error}</p>
             <Link
               to="/dashboard"
               className="inline-flex min-h-9 items-center rounded-full bg-[#6D5EF5] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#5E4EE6]"
@@ -300,12 +304,15 @@ export function MeetingRoomPage() {
       ) : notFound || !meeting || !roomId || !user ? (
         <main className="relative z-10 flex flex-1 items-center justify-center p-6">
           <div className="eco-glass max-w-md rounded-3xl p-8 text-center">
-            <h2 className="font-display text-xl font-bold text-[#1C1B33]">
+            <h2 className="font-display text-xl font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
               Meeting room not found
             </h2>
-            <p className="mt-2 text-sm text-[#5C5E78]">
+            <p className="mt-2 text-sm text-[#5C5E78] dark:text-[#A7AAC8]">
               No meeting document exists for room{' '}
-              <code className="font-mono font-medium text-[#1C1B33]">{roomId}</code>.
+              <code className="font-mono font-medium text-[#1C1B33] dark:text-[#F1F0FB]">
+                {roomId}
+              </code>
+              .
             </p>
             <Link
               to="/dashboard"
@@ -325,14 +332,14 @@ export function MeetingRoomPage() {
             {raisedHandSummaryChip && (
               <div
                 aria-live="polite"
-                className="pointer-events-none absolute top-3 left-3 z-30 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full border border-amber-300/85 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-[#1C1B33] shadow-[0_10px_26px_-8px_rgba(245,158,11,0.38)] backdrop-blur-md"
+                className="pointer-events-none absolute top-3 left-3 z-30 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full border border-amber-300/85 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-[#1C1B33] shadow-[0_10px_26px_-8px_rgba(245,158,11,0.38)] backdrop-blur-md dark:border-amber-400/45 dark:bg-[#191C36]/92 dark:text-[#FEF3C7]"
               >
                 <span aria-hidden="true">✋</span>
                 <span className="truncate">{raisedHandSummaryChip}</span>
               </div>
             )}
 
-            <div className="h-full w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-[#141622] shadow-sm">
+            <div className="h-full w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-[#141622] shadow-sm dark:border-[#9B91FF]/18">
               {zegoVideoStage}
             </div>
           </section>
