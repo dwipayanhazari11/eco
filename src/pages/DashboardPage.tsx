@@ -6,7 +6,6 @@ import {
   AlertCircle,
   Calendar,
   Keyboard,
-  Loader2,
   LogOut,
   Sparkles,
   Video,
@@ -16,6 +15,7 @@ import { db } from '../lib/firebase';
 import { generateRoomId, parseRoomIdInput } from '../lib/roomUtils';
 import { EcoLogo } from '../components/EcoLogo';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { ProgressButton, type ProgressButtonStatus } from '../components/motion';
 
 function formatLiveClock(date: Date): string {
   const time = new Intl.DateTimeFormat(undefined, {
@@ -38,9 +38,11 @@ export function DashboardPage() {
   const [now, setNow] = useState(() => new Date());
   const [meetingTitle, setMeetingTitle] = useState('');
   const [creating, setCreating] = useState(false);
+  const [createStatus, setCreateStatus] = useState<ProgressButtonStatus>('idle');
   const [createError, setCreateError] = useState<string | null>(null);
 
   const [joinInput, setJoinInput] = useState('');
+  const [joinStatus, setJoinStatus] = useState<ProgressButtonStatus>('idle');
   const [joinError, setJoinError] = useState<string | null>(null);
 
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -63,6 +65,7 @@ export function DashboardPage() {
 
     setCreateError(null);
     setCreating(true);
+    setCreateStatus('loading');
 
     const roomId = generateRoomId();
     const cleanTitle = meetingTitle.trim() || `ECO Meeting (${roomId})`;
@@ -82,13 +85,17 @@ export function DashboardPage() {
         summary: '',
       });
 
-      navigate(`/room/${roomId}`);
+      setCreateStatus('success');
+      window.setTimeout(() => {
+        navigate(`/room/${roomId}`);
+      }, 220);
     } catch (err) {
       setCreateError(
         err instanceof Error
           ? err.message
           : 'Could not create the meeting room in Firestore.'
       );
+      setCreateStatus('error');
       setCreating(false);
     }
   };
@@ -100,10 +107,14 @@ export function DashboardPage() {
     const parsedRoomId = parseRoomIdInput(joinInput);
     if (!parsedRoomId) {
       setJoinError('Enter a valid Room ID or paste a full ECO invite URL.');
+      setJoinStatus('error');
       return;
     }
 
-    navigate(`/room/${encodeURIComponent(parsedRoomId)}`);
+    setJoinStatus('success');
+    window.setTimeout(() => {
+      navigate(`/room/${encodeURIComponent(parsedRoomId)}`);
+    }, 180);
   };
 
   const handleLogout = async () => {
@@ -234,7 +245,10 @@ export function DashboardPage() {
                     id="meeting-title-input"
                     type="text"
                     value={meetingTitle}
-                    onChange={(e) => setMeetingTitle(e.target.value)}
+                    onChange={(e) => {
+                      setMeetingTitle(e.target.value);
+                      if (createStatus === 'error') setCreateStatus('idle');
+                    }}
                     placeholder="e.g., Weekly Product Sync"
                     maxLength={120}
                     className="w-full rounded-2xl border border-[#6D5EF5]/18 bg-white/85 px-4 py-2.5 text-sm text-[#1C1B33] placeholder:text-[#8B8FA8] shadow-xs backdrop-blur-md transition focus:border-[#6D5EF5] focus:bg-white dark:border-[#9B91FF]/22 dark:bg-[#13162B]/90 dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2] dark:focus:border-[#9B91FF] dark:focus:bg-[#181B35]"
@@ -255,23 +269,18 @@ export function DashboardPage() {
                 )}
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <button
+                  <ProgressButton
                     type="submit"
-                    disabled={creating}
-                    className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#6D5EF5] px-6 py-3 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgba(109,94,245,0.58)] transition hover:-translate-y-0.5 hover:bg-[#5E4EE6] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {creating ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                        <span>Creating room…</span>
-                      </>
-                    ) : (
-                      <>
-                        <Video className="h-4 w-4" aria-hidden="true" />
-                        <span>New meeting</span>
-                      </>
-                    )}
-                  </button>
+                    variant="primary"
+                    size="lg"
+                    status={createStatus}
+                    idleLabel="New meeting"
+                    loadingLabel="Creating room…"
+                    successLabel="Room ready!"
+                    errorLabel="Try again"
+                    idleIcon={<Video className="h-4 w-4" aria-hidden="true" />}
+                    successDurationMs={1200}
+                  />
                 </div>
               </form>
 
@@ -297,6 +306,7 @@ export function DashboardPage() {
                       onChange={(e) => {
                         setJoinInput(e.target.value);
                         if (joinError) setJoinError(null);
+                        if (joinStatus !== 'idle') setJoinStatus('idle');
                       }}
                       aria-invalid={joinError ? 'true' : undefined}
                       aria-describedby={joinError ? 'join-room-error' : undefined}
@@ -304,16 +314,18 @@ export function DashboardPage() {
                       className="w-full rounded-full border border-[#6D5EF5]/18 bg-white/85 py-3 pr-4 pl-10 text-sm text-[#1C1B33] placeholder:text-[#8B8FA8] shadow-xs backdrop-blur-md transition focus:border-[#6D5EF5] focus:bg-white dark:border-[#9B91FF]/22 dark:bg-[#13162B]/90 dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2] dark:focus:border-[#9B91FF] dark:focus:bg-[#181B35]"
                     />
                   </div>
-                  <button
+                  <ProgressButton
                     type="submit"
-                    className={`min-h-11 cursor-pointer rounded-full px-5 py-2.5 text-sm font-semibold transition ${
-                      joinInput.trim()
-                        ? 'bg-white text-[#6D5EF5] ring-1 ring-[#6D5EF5]/30 shadow-sm hover:bg-[#6D5EF5]/8 dark:bg-[#1E2240] dark:text-[#C5BFFF] dark:ring-[#9B91FF]/40 dark:hover:bg-[#262A4F]'
-                        : 'text-[#5C5E78] hover:bg-white/70 hover:text-[#1C1B33] dark:text-[#A7AAC8] dark:hover:bg-white/10 dark:hover:text-[#F1F0FB]'
-                    }`}
-                  >
-                    Join
-                  </button>
+                    variant={joinInput.trim() ? 'soft' : 'ghost'}
+                    size="md"
+                    status={joinStatus}
+                    idleLabel="Join"
+                    loadingLabel="Joining…"
+                    successLabel="Joining!"
+                    errorLabel="Invalid"
+                    successDurationMs={1000}
+                    className="min-h-11 px-5 text-sm"
+                  />
                 </div>
 
                 {joinError && (

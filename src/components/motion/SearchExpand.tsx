@@ -6,6 +6,8 @@ interface SearchExpandProps {
   onChange: (value: string) => void;
   placeholder?: string;
   ariaLabel?: string;
+  size?: 'sm' | 'md';
+  expandedWidthClass?: string;
   className?: string;
 }
 
@@ -14,12 +16,17 @@ export function SearchExpand({
   onChange,
   placeholder = 'Search…',
   ariaLabel = 'Search',
+  size = 'md',
+  expandedWidthClass = 'w-56 sm:w-64',
   className = '',
 }: SearchExpandProps) {
   const [expanded, setExpanded] = useState(() => value.trim().length > 0);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const isOpen = expanded || value.length > 0;
+  const heightClass = size === 'sm' ? 'h-8' : 'h-9';
+  const btnSizeClass = size === 'sm' ? 'h-8 w-8' : 'h-9 w-9';
+  const collapsedWidthClass = size === 'sm' ? 'w-8' : 'w-9';
 
   useEffect(() => {
     if (expanded) {
@@ -62,10 +69,10 @@ export function SearchExpand({
 
   return (
     <div
-      className={`eco-search-expand relative inline-flex h-9 items-center overflow-hidden rounded-full border backdrop-blur-xl transition-[width,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.34,1.26,0.64,1)] ${
+      className={`eco-search-expand relative inline-flex items-center overflow-hidden rounded-full border backdrop-blur-xl transition-[width,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.34,1.26,0.64,1)] ${heightClass} ${
         isOpen
-          ? 'w-56 border-[#6D5EF5]/35 bg-white/90 shadow-[0_8px_22px_-10px_rgba(109,94,245,0.3)] sm:w-64 dark:border-[#9B91FF]/40 dark:bg-[#161932]/92'
-          : 'w-9 border-[#6D5EF5]/18 bg-white/80 hover:border-[#6D5EF5]/38 dark:border-[#9B91FF]/22 dark:bg-[#14162A]/85 dark:hover:border-[#9B91FF]/45'
+          ? `${expandedWidthClass} border-[#6D5EF5]/35 bg-white/92 shadow-[0_8px_22px_-10px_rgba(109,94,245,0.3)] dark:border-[#9B91FF]/45 dark:bg-[#161932]/95`
+          : `${collapsedWidthClass} border-[#6D5EF5]/18 bg-white/82 hover:border-[#6D5EF5]/38 dark:border-[#9B91FF]/24 dark:bg-[#14162A]/85 dark:hover:border-[#9B91FF]/45`
       } ${className}`}
     >
       <button
@@ -73,9 +80,9 @@ export function SearchExpand({
         onClick={handleOpen}
         aria-label={ariaLabel}
         aria-expanded={isOpen}
-        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#6D5EF5] transition hover:bg-[#6D5EF5]/8 dark:text-[#A9A0FF] dark:hover:bg-[#9B91FF]/12"
+        className={`flex shrink-0 cursor-pointer items-center justify-center rounded-full text-[#6D5EF5] transition hover:bg-[#6D5EF5]/8 dark:text-[#A9A0FF] dark:hover:bg-[#9B91FF]/12 ${btnSizeClass}`}
       >
-        <Search className="h-4 w-4" aria-hidden="true" />
+        <Search className={size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4'} aria-hidden="true" />
       </button>
 
       <input
@@ -99,9 +106,9 @@ export function SearchExpand({
           onMouseDown={(e) => e.preventDefault()}
           onClick={handleClear}
           aria-label="Clear search"
-          className="mr-1.5 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#5C5E78] transition hover:bg-[#6D5EF5]/10 hover:text-[#1C1B33] dark:text-[#A7AAC8] dark:hover:bg-white/10 dark:hover:text-[#F1F0FB]"
+          className="mr-1 inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#5C5E78] transition hover:bg-[#6D5EF5]/10 hover:text-[#1C1B33] dark:text-[#A7AAC8] dark:hover:bg-white/10 dark:hover:text-[#F1F0FB]"
         >
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
+          <X className="h-3 w-3" aria-hidden="true" />
         </button>
       )}
     </div>

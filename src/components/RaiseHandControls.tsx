@@ -70,9 +70,14 @@ export function RaiseHandControls({
   const [queueOpen, setQueueOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [popoverCoords, setPopoverCoords] = useState<{ top: number; right: number }>({
+  const [popoverCoords, setPopoverCoords] = useState<{
+    top: number;
+    right: number;
+    originX: number;
+  }>({
     top: 56,
     right: 16,
+    originX: 280,
   });
 
   const popoverContainerRef = useRef<HTMLDivElement>(null);
@@ -185,9 +190,15 @@ export function RaiseHandControls({
       const btn = queueButtonRef.current;
       if (!btn) return;
       const rect = btn.getBoundingClientRect();
+      const popoverWidth = 320;
+      const right = Math.max(12, Math.round(window.innerWidth - rect.right));
+      const popoverLeft = window.innerWidth - right - popoverWidth;
+      const triggerCenterX = rect.left + rect.width / 2;
+      const originX = Math.max(16, Math.min(popoverWidth - 16, Math.round(triggerCenterX - popoverLeft)));
       setPopoverCoords({
         top: Math.round(rect.bottom + 8),
-        right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+        right,
+        originX,
       });
     };
 
@@ -418,6 +429,7 @@ export function RaiseHandControls({
               top: `${popoverCoords.top}px`,
               right: `${popoverCoords.right}px`,
               ...queueMotion.motionStyle,
+              transformOrigin: `${popoverCoords.originX}px top`,
             }}
             className={`${queueMotion.motionClassName} eco-glass fixed z-[100] w-80 overflow-hidden rounded-2xl border border-indigo-100 bg-white/95 p-0 text-[#1C1B33] shadow-[0_20px_56px_-12px_rgba(28,27,51,0.28)] backdrop-blur-xl dark:border-[#9B91FF]/22 dark:bg-[#14162A]/96 dark:text-[#F1F0FB] dark:shadow-[0_24px_60px_-14px_rgba(0,0,0,0.7)]`}
           >

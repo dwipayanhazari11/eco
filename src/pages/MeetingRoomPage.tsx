@@ -3,9 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { deleteDoc, doc, onSnapshot, runTransaction } from 'firebase/firestore';
 import {
   AlertCircle,
-  Check,
   Copy,
-  Loader2,
   LogOut,
   Users,
 } from 'lucide-react';
@@ -18,6 +16,13 @@ import type {
 } from '../types/meeting';
 import { EcoLogo } from '../components/EcoLogo';
 import { ThemeToggle } from '../components/ThemeToggle';
+import {
+  ProgressButton,
+  Skeleton,
+  SkeletonCard,
+  SkeletonHandoff,
+  SkeletonLine,
+} from '../components/motion';
 import { ZegoCallPane } from '../components/ZegoCallPane';
 import { EcoAssistantPanel } from '../components/EcoAssistantPanel';
 import { RaiseHandControls } from '../components/RaiseHandControls';
@@ -208,27 +213,16 @@ export function MeetingRoomPage() {
                   <code className="font-mono text-[11px] font-medium text-[#5C5E78] dark:text-[#A7AAC8]">
                     {roomId}
                   </code>
-                  <button
-                    type="button"
-                    onClick={handleCopyInvite}
-                    className={`inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                      copied
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200'
-                        : 'bg-white text-[#6D5EF5] shadow-xs hover:bg-[#6D5EF5]/10 dark:bg-[#232645] dark:text-[#C5BFFF] dark:hover:bg-[#6D5EF5]/28'
-                    }`}
-                  >
-                    {copied ? (
-                      <>
-                        <Check className="h-3 w-3" aria-hidden="true" />
-                        <span>Copied!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" aria-hidden="true" />
-                        <span>Copy Invite Link</span>
-                      </>
-                    )}
-                  </button>
+                  <ProgressButton
+                    variant="outline"
+                    size="xs"
+                    status={copied ? 'success' : 'idle'}
+                    idleLabel="Copy Invite Link"
+                    successLabel="Copied!"
+                    idleIcon={<Copy className="h-3 w-3 text-[#6D5EF5] dark:text-[#C5BFFF]" aria-hidden="true" />}
+                    successDurationMs={2000}
+                    onClick={() => void handleCopyInvite()}
+                  />
                 </div>
               )}
             </div>
@@ -271,88 +265,132 @@ export function MeetingRoomPage() {
         </div>
       </header>
 
-      {/* Main Split Workspace */}
-      {loading ? (
-        <main className="relative z-10 flex flex-1 items-center justify-center p-6">
-          <div className="eco-glass flex flex-col items-center gap-3 rounded-3xl px-8 py-7">
-            <Loader2 className="h-7 w-7 animate-spin text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />
-            <p className="text-sm font-medium text-[#5C5E78] dark:text-[#A7AAC8]">
-              Connecting to room{' '}
-              <code className="font-mono text-[#1C1B33] dark:text-[#F1F0FB]">{roomId}</code>…
-            </p>
-          </div>
-        </main>
-      ) : error ? (
-        <main className="relative z-10 flex flex-1 items-center justify-center p-6">
-          <div
-            role="alert"
-            className="eco-glass max-w-md space-y-3 rounded-3xl border-rose-200 bg-rose-50/90 p-7 text-sm text-rose-900 dark:border-rose-400/30 dark:bg-rose-950/55 dark:text-rose-100"
+      {/* Main Split Workspace with Skeleton Handoff (only during initial room load) */}
+      <SkeletonHandoff
+        loading={loading}
+        className="relative z-10 flex min-h-0 flex-1 flex-col"
+        skeleton={
+          <main
+            aria-label="Loading meeting room"
+            className="flex min-h-0 flex-1 flex-col gap-3 p-3 lg:flex-row lg:gap-4 lg:p-4"
           >
-            <div className="flex items-center gap-2 font-semibold">
-              <AlertCircle className="h-5 w-5 text-rose-600 dark:text-rose-300" aria-hidden="true" />
-              <span>Unable to load meeting room</span>
-            </div>
-            <p className="text-xs text-rose-800 dark:text-rose-200">{error}</p>
-            <Link
-              to="/dashboard"
-              className="inline-flex min-h-9 items-center rounded-full bg-[#6D5EF5] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#5E4EE6]"
-            >
-              Return to Dashboard
-            </Link>
-          </div>
-        </main>
-      ) : notFound || !meeting || !roomId || !user ? (
-        <main className="relative z-10 flex flex-1 items-center justify-center p-6">
-          <div className="eco-glass max-w-md rounded-3xl p-8 text-center">
-            <h2 className="font-display text-xl font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
-              Meeting room not found
-            </h2>
-            <p className="mt-2 text-sm text-[#5C5E78] dark:text-[#A7AAC8]">
-              No meeting document exists for room{' '}
-              <code className="font-mono font-medium text-[#1C1B33] dark:text-[#F1F0FB]">
-                {roomId}
-              </code>
-              .
-            </p>
-            <Link
-              to="/dashboard"
-              className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-full bg-[#6D5EF5] px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5E4EE6]"
-            >
-              Return to Dashboard
-            </Link>
-          </div>
-        </main>
-      ) : (
-        <main className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 p-3 lg:flex-row lg:gap-4 lg:p-4">
-          {/* Left 70% — Video Stage */}
-          <section
-            aria-label="Video Call"
-            className="relative h-[50dvh] w-full shrink-0 lg:h-full lg:w-[70%]"
-          >
-            {raisedHandSummaryChip && (
-              <div
-                aria-live="polite"
-                className="pointer-events-none absolute top-3 left-3 z-30 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full border border-amber-300/85 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-[#1C1B33] shadow-[0_10px_26px_-8px_rgba(245,158,11,0.38)] backdrop-blur-md dark:border-amber-400/45 dark:bg-[#191C36]/92 dark:text-[#FEF3C7]"
-              >
-                <span aria-hidden="true">✋</span>
-                <span className="truncate">{raisedHandSummaryChip}</span>
+            {/* Left 70% Video Stage Skeleton */}
+            <section className="relative h-[50dvh] w-full shrink-0 lg:h-full lg:w-[70%]">
+              <div className="flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-indigo-100/80 bg-white/75 p-5 dark:border-[#9B91FF]/18 dark:bg-[#14162A]/85">
+                <div className="flex items-center justify-between">
+                  <Skeleton rounded="full" className="h-7 w-36" />
+                  <Skeleton rounded="full" className="h-7 w-20" />
+                </div>
+                <div className="flex flex-col items-center gap-3">
+                  <Skeleton rounded="full" className="h-16 w-16" />
+                  <SkeletonLine widthClass="w-40" heightClass="h-3" />
+                </div>
+                <div className="flex items-center justify-center gap-3">
+                  <Skeleton rounded="full" className="h-10 w-10" />
+                  <Skeleton rounded="full" className="h-10 w-10" />
+                  <Skeleton rounded="full" className="h-10 w-10" />
+                  <Skeleton rounded="full" className="h-10 w-14" />
+                </div>
               </div>
-            )}
+            </section>
 
-            <div className="h-full w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-[#141622] shadow-sm dark:border-[#9B91FF]/18">
-              {zegoVideoStage}
+            {/* Right 30% ECO Assistant Sidebar Skeleton */}
+            <section className="min-h-0 w-full flex-1 lg:h-full lg:w-[30%] lg:flex-none">
+              <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-indigo-100/80 bg-white/85 p-4 dark:border-[#9B91FF]/18 dark:bg-[#13162A]/88">
+                <div className="flex items-center justify-between border-b border-indigo-100/70 pb-3 dark:border-[#9B91FF]/14">
+                  <div className="flex items-center gap-2.5">
+                    <Skeleton rounded="xl" className="h-8 w-8" />
+                    <div className="space-y-1.5">
+                      <SkeletonLine widthClass="w-28" heightClass="h-3" />
+                      <SkeletonLine widthClass="w-20" heightClass="h-2.5" />
+                    </div>
+                  </div>
+                  <Skeleton rounded="full" className="h-5 w-12" />
+                </div>
+                <Skeleton rounded="xl" className="mt-3 h-10 w-full" />
+                <div className="mt-4 flex-1 space-y-2.5">
+                  <SkeletonCard />
+                  <SkeletonCard />
+                  <SkeletonCard />
+                </div>
+                <Skeleton rounded="full" className="mt-4 h-11 w-full" />
+              </div>
+            </section>
+          </main>
+        }
+      >
+        {error ? (
+          <main className="flex flex-1 items-center justify-center p-6">
+            <div
+              role="alert"
+              className="eco-glass max-w-md space-y-3 rounded-3xl border-rose-200 bg-rose-50/90 p-7 text-sm text-rose-900 dark:border-rose-400/30 dark:bg-rose-950/55 dark:text-rose-100"
+            >
+              <div className="flex items-center gap-2 font-semibold">
+                <AlertCircle className="h-5 w-5 text-rose-600 dark:text-rose-300" aria-hidden="true" />
+                <span>Unable to load meeting room</span>
+              </div>
+              <p className="text-xs text-rose-800 dark:text-rose-200">{error}</p>
+              <Link
+                to="/dashboard"
+                className="inline-flex min-h-9 items-center rounded-full bg-[#6D5EF5] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#5E4EE6]"
+              >
+                Return to Dashboard
+              </Link>
             </div>
-          </section>
+          </main>
+        ) : notFound || !meeting || !roomId || !user ? (
+          <main className="flex flex-1 items-center justify-center p-6">
+            <div className="eco-glass max-w-md rounded-3xl p-8 text-center">
+              <h2 className="font-display text-xl font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
+                Meeting room not found
+              </h2>
+              <p className="mt-2 text-sm text-[#5C5E78] dark:text-[#A7AAC8]">
+                No meeting document exists for room{' '}
+                <code className="font-mono font-medium text-[#1C1B33] dark:text-[#F1F0FB]">
+                  {roomId}
+                </code>
+                .
+              </p>
+              <Link
+                to="/dashboard"
+                className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-full bg-[#6D5EF5] px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5E4EE6]"
+              >
+                Return to Dashboard
+              </Link>
+            </div>
+          </main>
+        ) : (
+          <main className="flex min-h-0 flex-1 flex-col gap-3 p-3 lg:flex-row lg:gap-4 lg:p-4">
+            {/* Left 70% — Video Stage */}
+            <section
+              aria-label="Video Call"
+              className="relative h-[50dvh] w-full shrink-0 lg:h-full lg:w-[70%]"
+            >
+              {raisedHandSummaryChip && (
+                <div
+                  aria-live="polite"
+                  className="pointer-events-none absolute top-3 left-3 z-30 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full border border-amber-300/85 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-[#1C1B33] shadow-[0_10px_26px_-8px_rgba(245,158,11,0.38)] backdrop-blur-md dark:border-amber-400/45 dark:bg-[#191C36]/92 dark:text-[#FEF3C7]"
+                >
+                  <span aria-hidden="true">✋</span>
+                  <span className="truncate">{raisedHandSummaryChip}</span>
+                </div>
+              )}
 
-          {/* Right 30% — ECO AI Assistant Panel */}
-          <section
-            aria-label="ECO AI Assistant Panel"
-            className="min-h-0 w-full flex-1 lg:h-full lg:w-[30%] lg:flex-none"
-          >
-            <EcoAssistantPanel meeting={meeting} currentUser={user} />
-          </section>
-        </main>
-      )}
+              <div className="h-full w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-[#141622] shadow-sm dark:border-[#9B91FF]/18">
+                {zegoVideoStage}
+              </div>
+            </section>
+
+            {/* Right 30% — ECO AI Assistant Panel */}
+            <section
+              aria-label="ECO AI Assistant Panel"
+              className="min-h-0 w-full flex-1 lg:h-full lg:w-[30%] lg:flex-none"
+            >
+              <EcoAssistantPanel meeting={meeting} currentUser={user} />
+            </section>
+          </main>
+        )}
+      </SkeletonHandoff>
     </div>
   );
 }

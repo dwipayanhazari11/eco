@@ -11,18 +11,47 @@ interface ProgressButtonProps
   successLabel?: ReactNode;
   errorLabel?: ReactNode;
   idleIcon?: ReactNode;
+  successIcon?: ReactNode;
   /** Duration in ms to show the success flash before invoking onSuccessComplete. */
   successDurationMs?: number;
   onSuccessComplete?: () => void;
-  variant?: 'primary' | 'mesh' | 'soft';
+  variant?: 'primary' | 'mesh' | 'soft' | 'outline' | 'ghost';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   fullWidth?: boolean;
 }
 
 const VARIANT_CLASSES = {
   primary:
-    'bg-[#6D5EF5] text-white shadow-[0_12px_28px_-10px_rgba(109,94,245,0.58)] hover:bg-[#5E4EE6]',
-  mesh: 'bg-[#6D5EF5] text-white shadow-[0_12px_28px_-10px_rgba(109,94,245,0.62)] hover:bg-[#5E4EE6]',
+    'border border-transparent bg-[#6D5EF5] text-white shadow-[0_12px_28px_-10px_rgba(109,94,245,0.58)] hover:bg-[#5E4EE6]',
+  mesh: 'border border-transparent bg-[#6D5EF5] text-white shadow-[0_12px_28px_-10px_rgba(109,94,245,0.62)] hover:bg-[#5E4EE6]',
   soft: 'border border-[#6D5EF5]/25 bg-[#6D5EF5]/10 text-[#4638CA] hover:bg-[#6D5EF5]/18 dark:border-[#9B91FF]/30 dark:bg-[#6D5EF5]/18 dark:text-[#D5D0FF] dark:hover:bg-[#6D5EF5]/28',
+  outline:
+    'border border-indigo-200/80 bg-white text-[#1C1B33] shadow-2xs hover:border-[#6D5EF5]/40 hover:bg-[#FAF9FF] dark:border-[#9B91FF]/24 dark:bg-[#1E2240] dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45 dark:hover:bg-[#262B4E]',
+  ghost:
+    'border border-transparent bg-transparent text-[#5C5E78] hover:bg-white/70 hover:text-[#1C1B33] dark:text-[#A7AAC8] dark:hover:bg-white/10 dark:hover:text-[#F1F0FB]',
+} as const;
+
+const SIZE_CLASSES = {
+  xs: {
+    base: 'min-h-7 px-2.5 py-0.5 text-[10px]',
+    loading: 'min-h-7 px-3 py-0.5 text-[10px]',
+    icon: 'h-2.5 w-2.5',
+  },
+  sm: {
+    base: 'min-h-8 px-3 py-1 text-[11px]',
+    loading: 'min-h-8 px-3.5 py-1 text-[11px]',
+    icon: 'h-3 w-3',
+  },
+  md: {
+    base: 'min-h-10 px-4 py-2 text-xs',
+    loading: 'min-h-10 px-5 py-2 text-xs',
+    icon: 'h-3.5 w-3.5',
+  },
+  lg: {
+    base: 'min-h-12 px-6 py-3 text-sm',
+    loading: 'min-h-12 px-6 py-3 text-sm',
+    icon: 'h-4 w-4',
+  },
 } as const;
 
 export function ProgressButton({
@@ -32,9 +61,11 @@ export function ProgressButton({
   successLabel = 'Done',
   errorLabel = 'Retry',
   idleIcon,
+  successIcon,
   successDurationMs = 1500,
   onSuccessComplete,
   variant = 'primary',
+  size = 'md',
   fullWidth = false,
   disabled,
   onClick,
@@ -73,12 +104,17 @@ export function ProgressButton({
 
   const isLoading = displayStatus === 'loading' || status === 'loading';
   const isBlocked = Boolean(disabled || isLoading);
+  const sizeTokens = SIZE_CLASSES[size];
 
   const surfaceClass =
     displayStatus === 'success'
-      ? 'bg-emerald-600 text-white shadow-[0_10px_24px_-8px_rgba(16,185,129,0.55)] border-transparent'
+      ? variant === 'outline' || variant === 'ghost' || variant === 'soft'
+        ? 'border border-emerald-500/35 bg-emerald-500/15 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-200'
+        : 'border border-transparent bg-emerald-600 text-white shadow-[0_10px_24px_-8px_rgba(16,185,129,0.55)]'
       : displayStatus === 'error'
-        ? 'bg-rose-600 text-white shadow-[0_10px_24px_-8px_rgba(225,29,72,0.5)] border-transparent'
+        ? variant === 'outline' || variant === 'ghost' || variant === 'soft'
+          ? 'border border-rose-500/35 bg-rose-500/15 text-rose-800 dark:border-rose-400/40 dark:bg-rose-500/20 dark:text-rose-200'
+          : 'border border-transparent bg-rose-600 text-white shadow-[0_10px_24px_-8px_rgba(225,29,72,0.5)]'
         : VARIANT_CLASSES[variant];
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -96,8 +132,12 @@ export function ProgressButton({
       disabled={isBlocked}
       aria-busy={isLoading}
       onClick={handleClick}
-      className={`relative inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full text-xs font-semibold transition-[width,padding,background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.34,1.28,0.64,1)] active:scale-[0.98] disabled:cursor-not-allowed ${
-        fullWidth ? 'w-full px-5 py-2.5' : isLoading ? 'px-5 py-2' : 'px-4 py-2'
+      className={`relative inline-flex cursor-pointer items-center justify-center gap-1.5 overflow-hidden rounded-full font-semibold whitespace-nowrap transition-[width,padding,background-color,border-color,color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.34,1.28,0.64,1)] active:scale-[0.97] disabled:cursor-not-allowed ${
+        fullWidth
+          ? `w-full ${sizeTokens.base}`
+          : isLoading
+            ? sizeTokens.loading
+            : sizeTokens.base
       } ${surfaceClass} ${isLoading ? 'opacity-95' : disabled ? 'opacity-55' : ''} ${className}`}
     >
       {variant === 'mesh' && displayStatus === 'idle' && (
@@ -121,20 +161,20 @@ export function ProgressButton({
         />
       )}
 
-      <span className="relative z-10 inline-flex items-center gap-2">
+      <span className="relative z-10 inline-flex items-center gap-1.5">
         {isLoading ? (
           <>
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Loader2 className={`${sizeTokens.icon} animate-spin`} aria-hidden="true" />
             <span>{loadingLabel}</span>
           </>
         ) : displayStatus === 'success' ? (
           <>
-            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            {successIcon ?? <Check className={sizeTokens.icon} aria-hidden="true" />}
             <span>{successLabel}</span>
           </>
         ) : displayStatus === 'error' ? (
           <>
-            <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            <AlertCircle className={sizeTokens.icon} aria-hidden="true" />
             <span>{errorLabel}</span>
           </>
         ) : (

@@ -1,30 +1,64 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { EcoLogo } from './EcoLogo';
+import { Skeleton, SkeletonHandoff, SkeletonLine } from './motion';
+
+function AuthShellSkeleton() {
+  return (
+    <div
+      aria-label="Verifying your ECO session"
+      className="relative flex min-h-dvh flex-col overflow-hidden bg-gradient-to-b from-[#F6F7FB] via-[#F2F4FC] to-[#E9EFFD] text-[#1C1B33] dark:from-[#0B0C18] dark:via-[#101225] dark:to-[#131730] dark:text-[#F1F0FB]"
+    >
+      <div aria-hidden="true" className="eco-grid-bg pointer-events-none absolute inset-0" />
+
+      {/* Header Skeleton matching app top bar */}
+      <header className="relative z-10 border-b border-[#6D5EF5]/10 bg-white/65 backdrop-blur-xl dark:border-[#9B91FF]/14 dark:bg-[#101223]/78">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-3.5 sm:px-8">
+          <EcoLogo size="md" />
+          <div className="flex items-center gap-3">
+            <Skeleton rounded="full" className="hidden h-8 w-28 sm:block" />
+            <Skeleton rounded="full" className="h-9 w-24" />
+            <Skeleton rounded="full" className="h-9 w-9" />
+          </div>
+        </div>
+      </header>
+
+      {/* Centered Frosted Content Frame Skeleton */}
+      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-6 py-12 sm:px-8">
+        <div className="eco-glass w-full max-w-lg space-y-5 rounded-[28px] p-8">
+          <div className="flex items-center justify-between gap-3">
+            <SkeletonLine widthClass="w-40" heightClass="h-5" />
+            <Skeleton rounded="full" className="h-6 w-16" />
+          </div>
+          <div className="space-y-2.5">
+            <SkeletonLine widthClass="w-full" heightClass="h-3" />
+            <SkeletonLine widthClass="w-5/6" heightClass="h-3" />
+            <SkeletonLine widthClass="w-2/3" heightClass="h-3" />
+          </div>
+          <div className="flex items-center gap-3 pt-2">
+            <Skeleton rounded="full" className="h-11 w-36" />
+            <Skeleton rounded="full" className="h-11 flex-1" />
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const location = useLocation();
 
-  if (loading) {
-    return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#F6F7FB] text-[#1C1B33] dark:bg-[#0B0C18] dark:text-[#F1F0FB]">
-        <div className="eco-glass flex flex-col items-center gap-3 rounded-3xl px-8 py-7">
-          <Loader2 className="h-7 w-7 animate-spin text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />
-          <p className="text-sm font-medium text-[#5C5E78] dark:text-[#A7AAC8]">
-            Verifying your ECO session…
-          </p>
-        </div>
-      </main>
-    );
-  }
-
-  if (!user) {
+  if (!loading && !user) {
     const intendedPath = `${location.pathname}${location.search}${location.hash}`;
     const loginUrl = `/?redirect=${encodeURIComponent(intendedPath)}`;
     return <Navigate to={loginUrl} state={{ from: intendedPath }} replace />;
   }
 
-  return <>{children}</>;
+  return (
+    <SkeletonHandoff loading={loading} skeleton={<AuthShellSkeleton />}>
+      {children}
+    </SkeletonHandoff>
+  );
 }

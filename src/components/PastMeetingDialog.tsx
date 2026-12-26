@@ -23,6 +23,8 @@ interface PastMeetingDialogProps {
   meeting: MeetingDocument | null;
   onClose: () => void;
   onOpenRoom: (roomId: string) => void;
+  /** Optional CSS transform-origin anchored to the trigger button. */
+  origin?: string;
 }
 
 function DeliveryStatusBadge({ status }: { status?: string }) {
@@ -64,6 +66,7 @@ export function PastMeetingDialog({
   meeting,
   onClose,
   onOpenRoom,
+  origin = 'center center',
 }: PastMeetingDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pressedOutsideRef = useRef(false);
@@ -162,10 +165,11 @@ export function PastMeetingDialog({
       ref={dialogRef}
       {...({ closedby: 'any' } as Record<string, string>)}
       aria-labelledby="past-meeting-dialog-title"
+      style={{ transformOrigin: origin }}
       onClose={handleDialogClose}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
-      className="m-auto w-[min(94vw,56rem)] max-h-[88dvh] overflow-y-auto rounded-[28px] border border-[#6D5EF5]/18 bg-[#F9FAFF]/95 p-0 text-[#1C1B33] shadow-[0_28px_70px_-16px_rgba(28,27,51,0.28)] backdrop-blur-2xl dark:border-[#9B91FF]/22 dark:bg-[#121428]/96 dark:text-[#F1F0FB] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.72)]"
+      className={`${meeting ? 'eco-origin-enter' : ''} m-auto w-[min(94vw,56rem)] max-h-[88dvh] overflow-y-auto rounded-[28px] border border-[#6D5EF5]/18 bg-[#F9FAFF]/95 p-0 text-[#1C1B33] shadow-[0_28px_70px_-16px_rgba(28,27,51,0.28)] backdrop-blur-2xl dark:border-[#9B91FF]/22 dark:bg-[#121428]/96 dark:text-[#F1F0FB] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.72)]`}
     >
       {meeting && (
         <div className="flex flex-col">

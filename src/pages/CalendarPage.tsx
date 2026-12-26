@@ -15,14 +15,12 @@ import {
   ArrowLeft,
   Calendar as CalendarIcon,
   CalendarPlus,
-  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
   Copy,
   Download,
   ExternalLink,
-  Loader2,
   Plus,
   User as UserIcon,
   Video,
@@ -43,7 +41,16 @@ import {
 import type { MeetingDocument } from '../types/meeting';
 import { EcoLogo } from '../components/EcoLogo';
 import { ThemeToggle } from '../components/ThemeToggle';
-import { PillGlideTabs } from '../components/motion';
+import {
+  PillGlideTabs,
+  ProgressButton,
+  SearchExpand,
+  Skeleton,
+  SkeletonCard,
+  SkeletonHandoff,
+  SkeletonLine,
+  type ProgressButtonStatus,
+} from '../components/motion';
 
 type CalendarFilter = 'all' | 'meetings' | 'deadlines';
 
@@ -82,10 +89,14 @@ export function CalendarPage() {
     return new Date(now.getFullYear(), now.getMonth(), now.getDate());
   });
   const [filter, setFilter] = useState<CalendarFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [copiedRoomId, setCopiedRoomId] = useState<string | null>(null);
+  const [downloadedIcsId, setDownloadedIcsId] = useState<string | null>(null);
 
   // Schedule Meeting Modal state
   const [modalOpen, setModalOpen] = useState(false);
+  const [modalClosing, setModalClosing] = useState(false);
+  const [modalOrigin, setModalOrigin] = useState<string>('center top');
   const [schedTitle, setSchedTitle] = useState('');
   const [schedDate, setSchedDate] = useState(() => toDayKey(new Date()));
   const [schedTime, setSchedTime] = useState('10:00');
@@ -93,10 +104,14 @@ export function CalendarPage() {
   const [schedDescription, setSchedDescription] = useState('');
   const [schedInvitees, setSchedInvitees] = useState('');
   const [savingMeeting, setSavingMeeting] = useState(false);
+  const [scheduleStatus, setScheduleStatus] = useState<ProgressButtonStatus>('idle');
   const [scheduleError, setScheduleError] = useState<string | null>(null);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pressedOutsideRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const icsTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     document.title = 'Calendar | ECO';
@@ -211,6 +226,7 @@ export function CalendarPage() {
     if (!dialog) return;
 
     if (modalOpen) {
+      setModalClosing(false);
       if (!dialog.open) {
         dialog.showModal();
       }
@@ -219,10 +235,38 @@ export function CalendarPage() {
     }
   }, [modalOpen]);
 
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      if (icsTimerRef.current !== null) window.clearTimeout(icsTimerRef.current);
+    };
+  }, []);
+
   const itemsByDay = useMemo(
     () => groupCalendarItemsByDay(meetingsMap.values()),
     [meetingsMap]
   );
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const matchesSearch = (item: CalendarAgendaItem): boolean => {
+    if (!normalizedQuery) return true;
+    if (item.kind === 'meeting') {
+      return (
+        item.title.toLowerCase().includes(normalizedQuery) ||
+        item.roomId.toLowerCase().includes(normalizedQuery) ||
+        item.description.toLowerCase().includes(normalizedQuery) ||
+        item.invitedEmails.some((email) => email.toLowerCase().includes(normalizedQuery))
+      );
+    }
+    return (
+      item.title.toLowerCase().includes(normalizedQuery) ||
+      item.roomId.toLowerCase().includes(normalizedQuery) ||
+      item.assignee.toLowerCase().includes(normalizedQuery) ||
+      item.meetingTitle.toLowerCase().includes(normalizedQuery)
+    );
+  };
 
   const monthCells = useMemo(() => buildMonthCells(viewMonth), [viewMonth]);
   const todayKey = toDayKey(new Date());
@@ -230,15 +274,60 @@ export function CalendarPage() {
 
   const getFilteredItems = (dayKey: string): CalendarAgendaItem[] => {
     const raw = itemsByDay.get(dayKey) ?? [];
-    if (filter === 'meetings') return raw.filter((i) => i.kind === 'meeting');
-    if (filter === 'deadlines') return raw.filter((i) => i.kind === 'deadline');
-    return raw;
+    return raw.filter((item) => {
+      if (filter === 'meetings' && item.kind !== 'meeting') return false;
+      if (filter === 'deadlines' && item.kind !== 'deadline') return false;
+      return matchesSearch(item);
+    });
   };
+
+  const totalMatchingCount = useMemo(() => {
+    if (!normalizedQuery && filter === 'all') return null;
+    let count = 0;
+    for (const dayItems of itemsByDay.values()) {
+      for (const item of dayItems) {
+        if (filter === 'meetings' && item.kind !== 'meeting') continue;
+        if (filter === 'deadlines' && item.kind !== 'deadline') continue;
+        if (normalizedQuery) {
+          const hit =
+            item.kind === 'meeting'
+              ? item.title.toLowerCase().includes(normalizedQuery) ||
+                item.roomId.toLowerCase().includes(normalizedQuery) ||
+                item.description.toLowerCase().includes(normalizedQuery) ||
+                item.invitedEmails.some((email) => email.toLowerCase().includes(normalizedQuery))
+              : item.title.toLowerCase().includes(normalizedQuery) ||
+                item.roomId.toLowerCase().includes(normalizedQuery) ||
+                item.assignee.toLowerCase().includes(normalizedQuery) ||
+                item.meetingTitle.toLowerCase().includes(normalizedQuery);
+          if (!hit) continue;
+        }
+        count += 1;
+      }
+    }
+    return count;
+  }, [itemsByDay, filter, normalizedQuery]);
 
   const selectedDayItems = getFilteredItems(selectedDayKey);
 
-  const openScheduleModal = (prefillDate?: Date) => {
+  const computeDialogOrigin = (triggerEl?: HTMLElement | null): string => {
+    if (!triggerEl || typeof window === 'undefined' || window.innerWidth < 640) {
+      return 'center center';
+    }
+    const rect = triggerEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const horizontal = cx < window.innerWidth * 0.4 ? 'left' : cx > window.innerWidth * 0.6 ? 'right' : 'center';
+    const vertical = cy < window.innerHeight * 0.4 ? 'top' : cy > window.innerHeight * 0.6 ? 'bottom' : 'center';
+    return `${horizontal} ${vertical}`;
+  };
+
+  const openScheduleModal = (prefillDate?: Date, triggerEl?: HTMLElement | null) => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
     const target = prefillDate ?? selectedDate;
+    setModalOrigin(computeDialogOrigin(triggerEl));
     setSchedTitle('');
     setSchedDate(toDayKey(target));
     setSchedTime('10:00');
@@ -246,7 +335,32 @@ export function CalendarPage() {
     setSchedDescription('');
     setSchedInvitees('');
     setScheduleError(null);
+    setScheduleStatus('idle');
+    setModalClosing(false);
     setModalOpen(true);
+  };
+
+  const closeScheduleModal = () => {
+    const dialog = dialogRef.current;
+    if (!dialog || !dialog.open || modalClosing) return;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      dialog.close();
+      return;
+    }
+
+    setModalClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      if (dialogRef.current?.open) {
+        dialogRef.current.close();
+      }
+      setModalClosing(false);
+    }, 150);
   };
 
   const handleScheduleSubmit = async (e: FormEvent) => {
@@ -256,17 +370,20 @@ export function CalendarPage() {
     const cleanTitle = schedTitle.trim();
     if (!cleanTitle) {
       setScheduleError('Please enter a meeting title.');
+      setScheduleStatus('error');
       return;
     }
 
     const parsedStart = new Date(`${schedDate}T${schedTime}`);
     if (Number.isNaN(parsedStart.getTime())) {
       setScheduleError('Please pick a valid date and start time.');
+      setScheduleStatus('error');
       return;
     }
 
     setScheduleError(null);
     setSavingMeeting(true);
+    setScheduleStatus('loading');
 
     const roomId = generateRoomId();
     const invitedEmails = schedInvitees
@@ -300,11 +417,15 @@ export function CalendarPage() {
       );
       setSelectedDate(targetDay);
       setViewMonth(new Date(targetDay.getFullYear(), targetDay.getMonth(), 1));
-      setModalOpen(false);
+      setScheduleStatus('success');
+      window.setTimeout(() => {
+        closeScheduleModal();
+      }, 420);
     } catch (err) {
       setScheduleError(
         err instanceof Error ? err.message : 'Failed to schedule meeting in Firestore.'
       );
+      setScheduleStatus('error');
     } finally {
       setSavingMeeting(false);
     }
@@ -315,12 +436,27 @@ export function CalendarPage() {
     try {
       await navigator.clipboard.writeText(inviteUrl);
       setCopiedRoomId(roomId);
-      window.setTimeout(() => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
         setCopiedRoomId((prev) => (prev === roomId ? null : prev));
+        copyTimerRef.current = null;
       }, 2000);
     } catch {
       // Ignore clipboard permission blocks
     }
+  };
+
+  const handleDownloadIcs = (
+    itemId: string,
+    payload: Parameters<typeof downloadIcsFile>[0]
+  ) => {
+    downloadIcsFile(payload);
+    setDownloadedIcsId(itemId);
+    if (icsTimerRef.current !== null) window.clearTimeout(icsTimerRef.current);
+    icsTimerRef.current = window.setTimeout(() => {
+      setDownloadedIcsId((prev) => (prev === itemId ? null : prev));
+      icsTimerRef.current = null;
+    }, 1800);
   };
 
   const isOutsideDialog = (e: React.PointerEvent<HTMLDialogElement>, dialog: HTMLDialogElement) => {
@@ -360,7 +496,7 @@ export function CalendarPage() {
             <ThemeToggle />
             <button
               type="button"
-              onClick={() => openScheduleModal()}
+              onClick={(e) => openScheduleModal(undefined, e.currentTarget)}
               className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#6D5EF5] px-4 py-2 text-xs font-semibold text-white shadow-[0_10px_24px_-8px_rgba(109,94,245,0.55)] transition hover:-translate-y-0.5 hover:bg-[#5E4EE6]"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -382,18 +518,53 @@ export function CalendarPage() {
             </p>
           </div>
 
-          <PillGlideTabs<CalendarFilter>
-            ariaLabel="Filter calendar items"
-            value={filter}
-            onChange={setFilter}
-            size="sm"
-            items={[
-              { id: 'all', label: 'All' },
-              { id: 'meetings', label: 'Meetings' },
-              { id: 'deadlines', label: 'Deadlines' },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <PillGlideTabs<CalendarFilter>
+              ariaLabel="Filter calendar items"
+              value={filter}
+              onChange={setFilter}
+              size="sm"
+              items={[
+                { id: 'all', label: 'All' },
+                { id: 'meetings', label: 'Meetings' },
+                { id: 'deadlines', label: 'Deadlines' },
+              ]}
+            />
+            <SearchExpand
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search titles, rooms, assignees…"
+              ariaLabel="Search calendar meetings and deadlines"
+              size="md"
+              expandedWidthClass="w-56 sm:w-64"
+            />
+          </div>
         </div>
+
+        {!loading && normalizedQuery && totalMatchingCount === 0 && (
+          <div
+            role="status"
+            className="eco-glass flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs text-[#5C5E78] dark:text-[#A7AAC8]"
+          >
+            <span>
+              No meetings or deadlines match{' '}
+              <strong className="font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
+                &ldquo;{searchQuery.trim()}&rdquo;
+              </strong>
+              {filter !== 'all' ? ` in ${filter}` : ''}.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setFilter('all');
+              }}
+              className="cursor-pointer rounded-full border border-[#6D5EF5]/25 bg-white px-3 py-1 text-[11px] font-semibold text-[#4638CA] transition hover:bg-[#F4F3FF] dark:border-[#9B91FF]/30 dark:bg-[#1E2240] dark:text-[#D5D0FF] dark:hover:bg-[#262B4E]"
+            >
+              Reset search
+            </button>
+          </div>
+        )}
 
         {loadError && (
           <div
@@ -469,13 +640,26 @@ export function CalendarPage() {
               ))}
             </div>
 
-            {/* 7-column Grid */}
-            {loading ? (
-              <div className="flex items-center justify-center gap-2 py-24 text-sm text-[#5C5E78] dark:text-[#A7AAC8]">
-                <Loader2 className="h-5 w-5 animate-spin text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />
-                <span>Loading your schedule…</span>
-              </div>
-            ) : (
+            {/* 7-column Grid with Geometry-Matched Skeleton Handoff */}
+            <SkeletonHandoff
+              loading={loading}
+              skeleton={
+                <div aria-label="Loading calendar grid" className="grid grid-cols-7 gap-1.5">
+                  {Array.from({ length: 42 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="flex min-h-[76px] flex-col justify-between rounded-2xl border border-indigo-100/70 bg-white/55 p-2 sm:min-h-[92px] dark:border-[#9B91FF]/12 dark:bg-[#171A31]/55"
+                    >
+                      <Skeleton rounded="full" className="h-6 w-6" />
+                      <div className="hidden space-y-1 sm:block">
+                        {idx % 5 === 1 && <SkeletonLine widthClass="w-full" heightClass="h-3.5" />}
+                        {idx % 7 === 3 && <SkeletonLine widthClass="w-4/5" heightClass="h-3.5" />}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              }
+            >
               <div className="grid grid-cols-7 gap-1.5">
                 {monthCells.map((cellDate) => {
                   const key = toDayKey(cellDate);
@@ -562,7 +746,7 @@ export function CalendarPage() {
                   );
                 })}
               </div>
-            )}
+            </SkeletonHandoff>
 
             {/* Legend */}
             <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-indigo-100/80 pt-3 text-[11px] text-[#5C5E78] dark:border-[#9B91FF]/14 dark:text-[#A7AAC8]">
@@ -593,7 +777,7 @@ export function CalendarPage() {
               </div>
               <button
                 type="button"
-                onClick={() => openScheduleModal(selectedDate)}
+                onClick={(e) => openScheduleModal(selectedDate, e.currentTarget)}
                 aria-label="Schedule meeting on selected date"
                 className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#6D5EF5]/20 bg-white text-[#6D5EF5] transition hover:bg-[#6D5EF5] hover:text-white dark:border-[#9B91FF]/28 dark:bg-[#1A1D35] dark:text-[#C5BFFF] dark:hover:bg-[#6D5EF5] dark:hover:text-white"
               >
@@ -601,29 +785,57 @@ export function CalendarPage() {
               </button>
             </div>
 
-            <div className="mt-4 flex-1 space-y-3 overflow-y-auto">
-              {selectedDayItems.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-indigo-200/80 bg-[#F8F9FE] px-5 py-10 text-center dark:border-[#9B91FF]/22 dark:bg-[#0F1121]/80">
-                  <CalendarIcon
-                    className="mx-auto mb-2.5 h-7 w-7 text-[#8B8FA8] dark:text-[#7C80A2]"
-                    aria-hidden="true"
-                  />
-                  <p className="font-display text-sm font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
-                    Nothing scheduled for this day
-                  </p>
-                  <p className="mt-1 text-xs text-[#5C5E78] dark:text-[#A7AAC8]">
-                    Schedule a meeting or select another date with markers.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => openScheduleModal(selectedDate)}
-                    className="mt-4 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#6D5EF5] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#5E4EE6]"
-                  >
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Schedule Meeting</span>
-                  </button>
-                </div>
-              ) : (
+            <div className="mt-4 flex-1 overflow-y-auto">
+              <SkeletonHandoff
+                loading={loading}
+                className="space-y-3"
+                skeleton={
+                  <>
+                    <SkeletonCard />
+                    <SkeletonCard />
+                    <SkeletonCard />
+                  </>
+                }
+              >
+                {selectedDayItems.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-indigo-200/80 bg-[#F8F9FE] px-5 py-10 text-center dark:border-[#9B91FF]/22 dark:bg-[#0F1121]/80">
+                    <CalendarIcon
+                      className="mx-auto mb-2.5 h-7 w-7 text-[#8B8FA8] dark:text-[#7C80A2]"
+                      aria-hidden="true"
+                    />
+                    <p className="font-display text-sm font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
+                      {normalizedQuery
+                        ? 'No matches on this day'
+                        : 'Nothing scheduled for this day'}
+                    </p>
+                    <p className="mt-1 text-xs text-[#5C5E78] dark:text-[#A7AAC8]">
+                      {normalizedQuery
+                        ? 'Try another search query or reset filters.'
+                        : 'Schedule a meeting or select another date with markers.'}
+                    </p>
+                    {normalizedQuery ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setFilter('all');
+                        }}
+                        className="mt-4 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#6D5EF5]/25 bg-white px-4 py-1.5 text-xs font-semibold text-[#4638CA] transition hover:bg-[#F4F3FF] dark:border-[#9B91FF]/30 dark:bg-[#1E2240] dark:text-[#D5D0FF]"
+                      >
+                        Reset search
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => openScheduleModal(selectedDate, e.currentTarget)}
+                        className="mt-4 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#6D5EF5] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#5E4EE6]"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Schedule Meeting</span>
+                      </button>
+                    )}
+                  </div>
+                ) : (
                 selectedDayItems.map((item) => {
                   if (item.kind === 'meeting') {
                     const roomUrl = `${window.location.origin}/room/${item.roomId}`;
@@ -684,23 +896,16 @@ export function CalendarPage() {
                             <span>Open / Join Room</span>
                           </Link>
 
-                          <button
-                            type="button"
+                          <ProgressButton
+                            variant="outline"
+                            size="sm"
+                            status={copiedRoomId === item.roomId ? 'success' : 'idle'}
+                            idleLabel="Copy Invite Link"
+                            successLabel="Copied!"
+                            idleIcon={<Copy className="h-3 w-3 text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />}
+                            successDurationMs={2000}
                             onClick={() => void handleCopyInvite(item.roomId)}
-                            className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1C1B33] transition hover:border-[#6D5EF5]/40 dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45"
-                          >
-                            {copiedRoomId === item.roomId ? (
-                              <>
-                                <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                                <span>Copied!</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3 w-3 text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />
-                                <span>Copy Invite Link</span>
-                              </>
-                            )}
-                          </button>
+                          />
 
                           <a
                             href={gcalUrl}
@@ -712,10 +917,16 @@ export function CalendarPage() {
                             <span>Add to Google Calendar</span>
                           </a>
 
-                          <button
-                            type="button"
+                          <ProgressButton
+                            variant="outline"
+                            size="sm"
+                            status={downloadedIcsId === item.id ? 'success' : 'idle'}
+                            idleLabel=".ics"
+                            successLabel="Saved!"
+                            idleIcon={<Download className="h-3 w-3" aria-hidden="true" />}
+                            successDurationMs={1800}
                             onClick={() =>
-                              downloadIcsFile({
+                              handleDownloadIcs(item.id, {
                                 title: item.title,
                                 start: item.start,
                                 end: item.end,
@@ -729,11 +940,7 @@ export function CalendarPage() {
                                 filename: `${item.title}-${item.roomId}`,
                               })
                             }
-                            className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5C5E78] transition hover:border-[#6D5EF5]/40 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
-                          >
-                            <Download className="h-3 w-3" aria-hidden="true" />
-                            <span>.ics</span>
-                          </button>
+                          />
                         </div>
                       </article>
                     );
@@ -798,10 +1005,16 @@ export function CalendarPage() {
                           <span>Add to Google Calendar</span>
                         </a>
 
-                        <button
-                          type="button"
+                        <ProgressButton
+                          variant="outline"
+                          size="sm"
+                          status={downloadedIcsId === item.id ? 'success' : 'idle'}
+                          idleLabel=".ics"
+                          successLabel="Saved!"
+                          idleIcon={<Download className="h-3 w-3" aria-hidden="true" />}
+                          successDurationMs={1800}
                           onClick={() =>
-                            downloadIcsFile({
+                            handleDownloadIcs(item.id, {
                               title: `[Deadline] ${item.title}`,
                               start: item.dueAt,
                               end: deadlineEnd,
@@ -810,16 +1023,13 @@ export function CalendarPage() {
                               filename: `deadline-${item.title}`,
                             })
                           }
-                          className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5C5E78] transition hover:border-[#6D5EF5]/40 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
-                        >
-                          <Download className="h-3 w-3" aria-hidden="true" />
-                          <span>.ics</span>
-                        </button>
+                        />
                       </div>
                     </article>
                   );
                 })
               )}
+              </SkeletonHandoff>
             </div>
           </aside>
         </div>
@@ -830,9 +1040,15 @@ export function CalendarPage() {
         ref={dialogRef}
         {...({ closedby: 'any' } as Record<string, string>)}
         aria-labelledby="schedule-modal-title"
+        style={{ transformOrigin: modalOrigin }}
+        onCancel={(e) => {
+          e.preventDefault();
+          closeScheduleModal();
+        }}
         onClose={() => {
           if (dialogRef.current) dialogRef.current.returnValue = '';
           setModalOpen(false);
+          setModalClosing(false);
         }}
         onPointerDown={(e) => {
           if ('closedBy' in HTMLDialogElement.prototype) return;
@@ -843,11 +1059,11 @@ export function CalendarPage() {
         onPointerUp={(e) => {
           if ('closedBy' in HTMLDialogElement.prototype) return;
           if (dialogRef.current && pressedOutsideRef.current && isOutsideDialog(e, dialogRef.current)) {
-            dialogRef.current.close();
+            closeScheduleModal();
           }
           pressedOutsideRef.current = false;
         }}
-        className="m-auto w-[min(94vw,32rem)] max-h-[90dvh] overflow-y-auto rounded-[28px] border border-[#6D5EF5]/18 bg-[#F9FAFF]/95 p-0 text-[#1C1B33] shadow-[0_28px_70px_-16px_rgba(28,27,51,0.28)] backdrop-blur-2xl dark:border-[#9B91FF]/22 dark:bg-[#121428]/96 dark:text-[#F1F0FB] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.72)]"
+        className={`${modalClosing ? 'eco-origin-exit' : modalOpen ? 'eco-origin-enter' : ''} m-auto w-[min(94vw,32rem)] max-h-[90dvh] overflow-y-auto rounded-[28px] border border-[#6D5EF5]/18 bg-[#F9FAFF]/95 p-0 text-[#1C1B33] shadow-[0_28px_70px_-16px_rgba(28,27,51,0.28)] backdrop-blur-2xl dark:border-[#9B91FF]/22 dark:bg-[#121428]/96 dark:text-[#F1F0FB] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.72)]`}
       >
         <form onSubmit={handleScheduleSubmit} className="flex flex-col">
           <div className="flex items-center justify-between border-b border-[#6D5EF5]/12 bg-white/85 px-6 py-4 dark:border-[#9B91FF]/14 dark:bg-[#161932]/90">
@@ -856,7 +1072,7 @@ export function CalendarPage() {
             </h1>
             <button
               type="button"
-              onClick={() => dialogRef.current?.close()}
+              onClick={closeScheduleModal}
               aria-label="Close schedule meeting dialog"
               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#6D5EF5]/18 bg-white text-[#5C5E78] hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1F2240] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]"
             >
@@ -985,28 +1201,23 @@ export function CalendarPage() {
           <div className="flex items-center justify-end gap-2.5 border-t border-[#6D5EF5]/12 bg-white/80 px-6 py-4 dark:border-[#9B91FF]/14 dark:bg-[#161932]/85">
             <button
               type="button"
-              onClick={() => dialogRef.current?.close()}
+              onClick={closeScheduleModal}
               className="min-h-10 cursor-pointer rounded-full border border-[#6D5EF5]/18 bg-white px-4 py-2 text-xs font-semibold text-[#5C5E78] hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]"
             >
               Cancel
             </button>
-            <button
+            <ProgressButton
               type="submit"
-              disabled={savingMeeting}
-              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#6D5EF5] px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#5E4EE6] disabled:opacity-60"
-            >
-              {savingMeeting ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  <span>Scheduling…</span>
-                </>
-              ) : (
-                <>
-                  <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Schedule Meeting</span>
-                </>
-              )}
-            </button>
+              variant="primary"
+              size="md"
+              status={scheduleStatus}
+              idleLabel="Schedule Meeting"
+              loadingLabel="Scheduling…"
+              successLabel="Scheduled!"
+              errorLabel="Try again"
+              idleIcon={<CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />}
+              successDurationMs={1200}
+            />
           </div>
         </form>
       </dialog>

@@ -23,6 +23,7 @@ import {
 import type { User } from 'firebase/auth';
 import { auth, db } from '../lib/firebase';
 import { compileMeetingWithGemini } from '../lib/gemini';
+import { ProgressButton, type ProgressButtonStatus } from './motion';
 import type {
   MeetingDocument,
   MeetingNote,
@@ -145,6 +146,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
 
   // Final Call (Gemini)
   const [isCompilingFinalCall, setIsCompilingFinalCall] = useState(false);
+  const [finalCallBtnStatus, setFinalCallBtnStatus] = useState<ProgressButtonStatus>('idle');
   const [finalCallError, setFinalCallError] = useState<string | null>(null);
   const [finalCallSuccess, setFinalCallSuccess] = useState<string | null>(null);
 
@@ -459,6 +461,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
     setEmailErrorMsg(null);
     setEmailStatusMsg(null);
     setIsCompilingFinalCall(true);
+    setFinalCallBtnStatus('loading');
 
     let compiledResult: Awaited<ReturnType<typeof compileMeetingWithGemini>> | null = null;
 
@@ -479,6 +482,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
       setActiveTab('tasks');
     } catch (err) {
       console.error('[EcoAssistantPanel] Final Call failed:', err);
+      setFinalCallBtnStatus('error');
       setFinalCallError(
         `Final Call: ${formatFirebaseError(
           err,
@@ -500,6 +504,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
           }.`;
 
     setIsSendingEmail(true);
+    setFinalCallBtnStatus('loading');
     try {
       const { sentCount, sentTo } = await dispatchSummaryEmails({
         title: meeting.title,
@@ -513,6 +518,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
           sentCount === 1 ? '' : 's'
         }.`
       );
+      setFinalCallBtnStatus('success');
     } catch (emailErr) {
       console.error('[EcoAssistantPanel] Final Call email dispatch failed:', emailErr);
       setFinalCallSuccess(`Compiled summary. ${taskLabel}`);
@@ -522,6 +528,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
           'Notes saved, but email dispatch failed.'
         )}`
       );
+      setFinalCallBtnStatus('error');
     } finally {
       setIsSendingEmail(false);
     }
@@ -1440,34 +1447,26 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
             </div>
           )}
 
-          <button
+          <ProgressButton
             type="button"
+            variant="mesh"
+            size="lg"
+            fullWidth
+            status={isCompilingFinalCall ? 'loading' : finalCallBtnStatus}
+            idleLabel="Final Call"
+            loadingLabel={
+              isSendingEmail
+                ? 'Emailing task sheet…'
+                : 'ECO is compiling notes & tasks...'
+            }
+            successLabel="Compiled & Sent!"
+            errorLabel="Retry Final Call"
+            idleIcon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
+            successDurationMs={2200}
+            onSuccessComplete={() => setFinalCallBtnStatus('idle')}
             onClick={() => void handleFinalCall()}
-            disabled={isCompilingFinalCall}
-            className="relative flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full bg-[#6D5EF5] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_12px_28px_-10px_rgba(109,94,245,0.6)] transition hover:-translate-y-0.5 hover:bg-[#5E4EE6] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <span
-              aria-hidden="true"
-              className="eco-mesh-accent pointer-events-none absolute inset-0 opacity-65"
-            />
-            <span
-              aria-hidden="true"
-              className="eco-grain pointer-events-none absolute inset-0"
-            />
-            <span className="relative z-10 inline-flex items-center gap-2">
-              {isCompilingFinalCall ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  <span>ECO is compiling notes &amp; tasks...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  <span>Final Call</span>
-                </>
-              )}
-            </span>
-          </button>
+            className="min-h-11 py-2.5"
+          />
           <p className="text-center text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
             Host control: compile Gemini summary &amp; email task sheet
           </p>

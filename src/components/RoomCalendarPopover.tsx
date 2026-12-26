@@ -23,7 +23,6 @@ import {
   Copy,
   Download,
   ExternalLink,
-  Loader2,
   Plus,
   X,
 } from 'lucide-react';
@@ -38,7 +37,15 @@ import {
   toDayKey,
 } from '../lib/calendar';
 import type { MeetingDocument } from '../types/meeting';
-import { useOriginMotion } from './motion';
+import {
+  ProgressButton,
+  SearchExpand,
+  Skeleton,
+  SkeletonHandoff,
+  SkeletonLine,
+  useOriginMotion,
+  type ProgressButtonStatus,
+} from './motion';
 
 interface RoomCalendarPopoverProps {
   currentUser: User;
@@ -55,6 +62,8 @@ export function RoomCalendarPopover({
   const [open, setOpen] = useState(false);
   const [meetingsMap, setMeetingsMap] = useState<Map<string, MeetingDocument>>(new Map());
   const [loading, setLoading] = useState(false);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const [viewMonth, setViewMonth] = useState(() => {
     const now = new Date();
@@ -65,6 +74,7 @@ export function RoomCalendarPopover({
     return new Date(now.getFullYear(), now.getMonth(), now.getDate());
   });
   const [copiedRoomId, setCopiedRoomId] = useState<string | null>(null);
+  const [downloadedIcsId, setDownloadedIcsId] = useState<string | null>(null);
 
   // Quick follow-up inline form
   const [showScheduleForm, setShowScheduleForm] = useState(false);
@@ -73,12 +83,18 @@ export function RoomCalendarPopover({
   const [schedTime, setSchedTime] = useState('10:00');
   const [schedDuration, setSchedDuration] = useState<number>(30);
   const [savingSchedule, setSavingSchedule] = useState(false);
+  const [scheduleStatus, setScheduleStatus] = useState<ProgressButtonStatus>('idle');
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [scheduleSuccess, setScheduleSuccess] = useState<string | null>(null);
 
-  const [popoverCoords, setPopoverCoords] = useState<{ top: number; right: number }>({
+  const [popoverCoords, setPopoverCoords] = useState<{
+    top: number;
+    right: number;
+    originX: number;
+  }>({
     top: 56,
     right: 16,
+    originX: 320,
   });
 
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -106,6 +122,7 @@ export function RoomCalendarPopover({
       }
       setMeetingsMap(merged);
       setLoading(false);
+      setHasLoadedOnce(true);
     };
 
     const mapSnap = (docs: Array<{ id: string; data: () => unknown }>) => {
@@ -131,7 +148,10 @@ export function RoomCalendarPopover({
           sourceDocs.host = mapSnap(snapshot.docs);
           publishMerged();
         },
-        () => setLoading(false)
+        () => {
+          setLoading(false);
+          setHasLoadedOnce(true);
+        }
       )
     );
 
@@ -191,9 +211,14 @@ export function RoomCalendarPopover({
       const popoverWidth = Math.min(368, window.innerWidth - 24);
       const rawRight = Math.round(window.innerWidth - rect.right);
       const maxRight = Math.max(12, window.innerWidth - popoverWidth - 12);
+      const finalRight = Math.min(Math.max(12, rawRight), maxRight);
+      const popoverLeft = window.innerWidth - finalRight - popoverWidth;
+      const triggerCenterX = rect.left + rect.width / 2;
+      const originX = Math.max(16, Math.min(popoverWidth - 16, Math.round(triggerCenterX - popoverLeft)));
       setPopoverCoords({
         top: Math.round(rect.bottom + 8),
-        right: Math.min(Math.max(12, rawRight), maxRight),
+        right: finalRight,
+        originX,
       });
     };
 
@@ -243,14 +268,36 @@ export function RoomCalendarPopover({
     return groupCalendarItemsByDay(merged.values());
   }, [meetingsMap, currentMeeting]);
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const matchesPopoverSearch = (item: {
+    kind: 'meeting' | 'deadline';
+    title: string;
+    roomId: string;
+    description?: string;
+    assignee?: string;
+    meetingTitle?: string;
+  }): boolean => {
+    if (!normalizedQuery) return true;
+    return (
+      item.title.toLowerCase().includes(normalizedQuery) ||
+      item.roomId.toLowerCase().includes(normalizedQuery) ||
+      Boolean(item.description?.toLowerCase().includes(normalizedQuery)) ||
+      Boolean(item.assignee?.toLowerCase().includes(normalizedQuery)) ||
+      Boolean(item.meetingTitle?.toLowerCase().includes(normalizedQuery))
+    );
+  };
+
   const monthCells = useMemo(() => buildMonthCells(viewMonth), [viewMonth]);
   const todayKey = toDayKey(new Date());
   const selectedDayKey = toDayKey(selectedDate);
-  const selectedDayItems = itemsByDay.get(selectedDayKey) ?? [];
+  const selectedDayItems = (itemsByDay.get(selectedDayKey) ?? []).filter(matchesPopoverSearch);
+  const isInitialLoading = loading && !hasLoadedOnce;
 
   const handleToggleScheduleForm = () => {
     setScheduleError(null);
     setScheduleSuccess(null);
+    setScheduleStatus('idle');
     if (!showScheduleForm) {
       setSchedTitle(currentMeeting.title ? `Follow-up: ${currentMeeting.title}` : '');
       setSchedDate(selectedDayKey);
@@ -267,18 +314,21 @@ export function RoomCalendarPopover({
     const cleanTitle = schedTitle.trim();
     if (!cleanTitle) {
       setScheduleError('Please enter a title.');
+      setScheduleStatus('error');
       return;
     }
 
     const startDate = new Date(`${schedDate}T${schedTime}`);
     if (Number.isNaN(startDate.getTime())) {
       setScheduleError('Please pick a valid date and time.');
+      setScheduleStatus('error');
       return;
     }
 
     setScheduleError(null);
     setScheduleSuccess(null);
     setSavingSchedule(true);
+    setScheduleStatus('loading');
 
     const newRoomId = generateRoomId();
 
@@ -308,15 +358,31 @@ export function RoomCalendarPopover({
       );
       setSelectedDate(targetDay);
       setViewMonth(new Date(targetDay.getFullYear(), targetDay.getMonth(), 1));
-      setShowScheduleForm(false);
+      setScheduleStatus('success');
       setScheduleSuccess(`Scheduled "${cleanTitle}" (${newRoomId})`);
+      window.setTimeout(() => {
+        setShowScheduleForm(false);
+        setScheduleStatus('idle');
+      }, 650);
     } catch (err) {
       setScheduleError(
         err instanceof Error ? err.message : 'Could not save scheduled meeting.'
       );
+      setScheduleStatus('error');
     } finally {
       setSavingSchedule(false);
     }
+  };
+
+  const handleDownloadIcs = (
+    itemId: string,
+    payload: Parameters<typeof downloadIcsFile>[0]
+  ) => {
+    downloadIcsFile(payload);
+    setDownloadedIcsId(itemId);
+    window.setTimeout(() => {
+      setDownloadedIcsId((prev) => (prev === itemId ? null : prev));
+    }, 1800);
   };
 
   const handleCopyInvite = async (roomId: string) => {
@@ -375,6 +441,7 @@ export function RoomCalendarPopover({
               top: `${popoverCoords.top}px`,
               right: `${popoverCoords.right}px`,
               ...popoverMotion.motionStyle,
+              transformOrigin: `${popoverCoords.originX}px top`,
             }}
             className={`${popoverMotion.motionClassName} eco-glass fixed z-[100] flex max-h-[min(82dvh,640px)] w-[min(92vw,368px)] flex-col overflow-hidden rounded-2xl border border-indigo-100 bg-white/95 text-[#1C1B33] shadow-[0_22px_60px_-14px_rgba(28,27,51,0.28)] backdrop-blur-xl dark:border-[#9B91FF]/22 dark:bg-[#14162A]/96 dark:text-[#F1F0FB] dark:shadow-[0_24px_60px_-14px_rgba(0,0,0,0.72)]`}
           >
@@ -494,18 +561,18 @@ export function RoomCalendarPopover({
                       ))}
                     </div>
 
-                    <button
+                    <ProgressButton
                       type="submit"
-                      disabled={savingSchedule}
-                      className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full bg-[#6D5EF5] px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-[#5E4EE6] disabled:opacity-50"
-                    >
-                      {savingSchedule ? (
-                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <CalendarPlus className="h-3 w-3" aria-hidden="true" />
-                      )}
-                      <span>Save</span>
-                    </button>
+                      variant="primary"
+                      size="xs"
+                      status={scheduleStatus}
+                      idleLabel="Save"
+                      loadingLabel="Saving…"
+                      successLabel="Saved!"
+                      errorLabel="Retry"
+                      idleIcon={<CalendarPlus className="h-3 w-3" aria-hidden="true" />}
+                      successDurationMs={900}
+                    />
                   </div>
                 </form>
               )}
@@ -519,6 +586,23 @@ export function RoomCalendarPopover({
                   <span className="truncate">{scheduleSuccess}</span>
                 </div>
               )}
+
+              {/* Compact Search Bar */}
+              <div className="flex items-center justify-between gap-2">
+                <SearchExpand
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  placeholder="Jump to meeting or deadline…"
+                  ariaLabel="Search room calendar"
+                  size="sm"
+                  expandedWidthClass="w-full"
+                />
+                {!searchQuery && (
+                  <span className="text-[10px] font-medium text-[#8B8FA8] dark:text-[#7C80A2]">
+                    Meetings &amp; deadlines
+                  </span>
+                )}
+              </div>
 
               {/* Mini Month Grid */}
               <div className="rounded-2xl border border-indigo-100/80 bg-white/85 p-3 dark:border-[#9B91FF]/16 dark:bg-[#101224]/90">
@@ -565,55 +649,66 @@ export function RoomCalendarPopover({
                   ))}
                 </div>
 
-                <div className="grid grid-cols-7 gap-1">
-                  {monthCells.map((cellDate) => {
-                    const key = toDayKey(cellDate);
-                    const inMonth = cellDate.getMonth() === viewMonth.getMonth();
-                    const isToday = key === todayKey;
-                    const isSelected = key === selectedDayKey;
-                    const dayItems = itemsByDay.get(key) ?? [];
-                    const hasMeeting = dayItems.some((i) => i.kind === 'meeting');
-                    const hasDeadline = dayItems.some((i) => i.kind === 'deadline');
+                <SkeletonHandoff
+                  loading={isInitialLoading}
+                  skeleton={
+                    <div aria-label="Loading mini calendar" className="grid grid-cols-7 gap-1">
+                      {Array.from({ length: 35 }).map((_, idx) => (
+                        <Skeleton key={idx} rounded="lg" className="h-8 w-full" />
+                      ))}
+                    </div>
+                  }
+                >
+                  <div className="grid grid-cols-7 gap-1">
+                    {monthCells.map((cellDate) => {
+                      const key = toDayKey(cellDate);
+                      const inMonth = cellDate.getMonth() === viewMonth.getMonth();
+                      const isToday = key === todayKey;
+                      const isSelected = key === selectedDayKey;
+                      const dayItems = (itemsByDay.get(key) ?? []).filter(matchesPopoverSearch);
+                      const hasMeeting = dayItems.some((i) => i.kind === 'meeting');
+                      const hasDeadline = dayItems.some((i) => i.kind === 'deadline');
 
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setSelectedDate(cellDate)}
-                        aria-pressed={isSelected}
-                        className={`flex h-8 cursor-pointer flex-col items-center justify-center rounded-lg border text-[11px] font-semibold tabular-nums transition ${
-                          isSelected
-                            ? 'border-[#6D5EF5] bg-[#F4F3FF] text-[#4638CA] dark:border-[#9B91FF] dark:bg-[#24214A] dark:text-[#E2DDFF]'
-                            : isToday
-                              ? 'border-[#6D5EF5]/35 bg-[#6D5EF5] text-white'
-                              : inMonth
-                                ? 'border-transparent text-[#1C1B33] hover:bg-[#F3F4FC] dark:text-[#F1F0FB] dark:hover:bg-white/[0.06]'
-                                : 'border-transparent text-[#8B8FA8] hover:bg-[#F3F4FC]/60 dark:text-[#666A8C] dark:hover:bg-white/[0.04]'
-                        }`}
-                      >
-                        <span className="leading-none">{cellDate.getDate()}</span>
-                        <span className="mt-0.5 flex h-1.5 items-center gap-0.5">
-                          {hasMeeting && (
-                            <span
-                              aria-hidden="true"
-                              className={`h-1 w-1 rounded-full ${
-                                isToday && !isSelected ? 'bg-white' : 'bg-sky-500 dark:bg-sky-400'
-                              }`}
-                            />
-                          )}
-                          {hasDeadline && (
-                            <span
-                              aria-hidden="true"
-                              className={`h-1 w-1 rounded-full ${
-                                isToday && !isSelected ? 'bg-amber-200' : 'bg-amber-500 dark:bg-amber-400'
-                              }`}
-                            />
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setSelectedDate(cellDate)}
+                          aria-pressed={isSelected}
+                          className={`flex h-8 cursor-pointer flex-col items-center justify-center rounded-lg border text-[11px] font-semibold tabular-nums transition ${
+                            isSelected
+                              ? 'border-[#6D5EF5] bg-[#F4F3FF] text-[#4638CA] dark:border-[#9B91FF] dark:bg-[#24214A] dark:text-[#E2DDFF]'
+                              : isToday
+                                ? 'border-[#6D5EF5]/35 bg-[#6D5EF5] text-white'
+                                : inMonth
+                                  ? 'border-transparent text-[#1C1B33] hover:bg-[#F3F4FC] dark:text-[#F1F0FB] dark:hover:bg-white/[0.06]'
+                                  : 'border-transparent text-[#8B8FA8] hover:bg-[#F3F4FC]/60 dark:text-[#666A8C] dark:hover:bg-white/[0.04]'
+                          }`}
+                        >
+                          <span className="leading-none">{cellDate.getDate()}</span>
+                          <span className="mt-0.5 flex h-1.5 items-center gap-0.5">
+                            {hasMeeting && (
+                              <span
+                                aria-hidden="true"
+                                className={`h-1 w-1 rounded-full ${
+                                  isToday && !isSelected ? 'bg-white' : 'bg-sky-500 dark:bg-sky-400'
+                                }`}
+                              />
+                            )}
+                            {hasDeadline && (
+                              <span
+                                aria-hidden="true"
+                                className={`h-1 w-1 rounded-full ${
+                                  isToday && !isSelected ? 'bg-amber-200' : 'bg-amber-500 dark:bg-amber-400'
+                                }`}
+                              />
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </SkeletonHandoff>
               </div>
 
               {/* Selected Day Quick List */}
@@ -622,64 +717,167 @@ export function RoomCalendarPopover({
                   <span className="font-display text-xs font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
                     {selectedDayLabel}
                   </span>
-                  {loading && (
-                    <Loader2
-                      className="h-3.5 w-3.5 animate-spin text-[#6D5EF5] dark:text-[#9B91FF]"
-                      aria-hidden="true"
-                    />
-                  )}
                 </div>
 
-                {selectedDayItems.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-indigo-200/80 bg-[#F8F9FE] px-3 py-4 text-center text-[11px] text-[#5C5E78] dark:border-[#9B91FF]/22 dark:bg-[#0F1121]/80 dark:text-[#A7AAC8]">
-                    No meetings or deadlines on this date.
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {selectedDayItems.map((item) => {
-                      if (item.kind === 'meeting') {
+                <SkeletonHandoff
+                  loading={isInitialLoading}
+                  className="space-y-2"
+                  skeleton={
+                    <>
+                      <div className="space-y-2 rounded-xl border border-indigo-100/70 bg-white/70 p-3 dark:border-[#9B91FF]/14 dark:bg-[#191C34]/70">
+                        <SkeletonLine widthClass="w-3/5" heightClass="h-3" />
+                        <SkeletonLine widthClass="w-2/5" heightClass="h-2.5" />
+                      </div>
+                      <div className="space-y-2 rounded-xl border border-indigo-100/70 bg-white/70 p-3 dark:border-[#9B91FF]/14 dark:bg-[#191C34]/70">
+                        <SkeletonLine widthClass="w-2/3" heightClass="h-3" />
+                        <SkeletonLine widthClass="w-1/2" heightClass="h-2.5" />
+                      </div>
+                    </>
+                  }
+                >
+                  {selectedDayItems.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-indigo-200/80 bg-[#F8F9FE] px-3 py-4 text-center text-[11px] text-[#5C5E78] dark:border-[#9B91FF]/22 dark:bg-[#0F1121]/80 dark:text-[#A7AAC8]">
+                      <p>
+                        {normalizedQuery
+                          ? 'No matching items on this date.'
+                          : 'No meetings or deadlines on this date.'}
+                      </p>
+                      {normalizedQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery('')}
+                          className="mt-2 cursor-pointer rounded-full border border-[#6D5EF5]/25 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#4638CA] dark:border-[#9B91FF]/30 dark:bg-[#1E2240] dark:text-[#D5D0FF]"
+                        >
+                          Clear search
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {selectedDayItems.map((item) => {
+                        if (item.kind === 'meeting') {
+                          const roomUrl = `${window.location.origin}/room/${item.roomId}`;
+                          const gcalUrl = buildGoogleCalendarUrl({
+                            title: item.title,
+                            start: item.start,
+                            end: item.end,
+                            description: [item.description, `Join ECO Room: ${roomUrl}`]
+                              .filter(Boolean)
+                              .join('\n\n'),
+                            location: roomUrl,
+                          });
+
+                          return (
+                            <div
+                              key={item.id}
+                              className="space-y-2 rounded-xl border border-sky-500/20 bg-white p-3 shadow-2xs dark:border-sky-400/25 dark:bg-[#191C34]"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
+                                    {item.title}
+                                  </p>
+                                  <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
+                                    <Clock className="h-3 w-3 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+                                    <span>
+                                      {formatTimeShort(item.start)} &middot; {item.durationMinutes}m
+                                    </span>
+                                  </p>
+                                </div>
+                                <span
+                                  className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                    item.isScheduled
+                                      ? 'border-sky-500/25 bg-sky-500/12 text-sky-800 dark:border-sky-400/30 dark:bg-sky-500/18 dark:text-sky-200'
+                                      : 'border-indigo-200 bg-[#F3F4FC] text-[#5C5E78] dark:border-[#9B91FF]/20 dark:bg-[#232645] dark:text-[#A7AAC8]'
+                                  }`}
+                                >
+                                  {item.isScheduled ? 'Scheduled' : 'Past'}
+                                </span>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <a
+                                  href={gcalUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex min-h-7 items-center gap-1 rounded-full border border-indigo-200/80 bg-[#F8F9FE] px-2.5 py-0.5 text-[10px] font-semibold text-[#1C1B33] hover:border-[#6D5EF5]/40 dark:border-[#9B91FF]/22 dark:bg-[#232645] dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45"
+                                >
+                                  <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                                  <span>Add to Google Calendar</span>
+                                </a>
+
+                                <ProgressButton
+                                  variant="outline"
+                                  size="xs"
+                                  status={downloadedIcsId === item.id ? 'success' : 'idle'}
+                                  idleLabel=".ics"
+                                  successLabel="Saved!"
+                                  idleIcon={<Download className="h-2.5 w-2.5" aria-hidden="true" />}
+                                  successDurationMs={1800}
+                                  onClick={() =>
+                                    handleDownloadIcs(item.id, {
+                                      title: item.title,
+                                      start: item.start,
+                                      end: item.end,
+                                      description: [item.description, `Join ECO Room: ${roomUrl}`]
+                                        .filter(Boolean)
+                                        .join('\n\n'),
+                                      location: roomUrl,
+                                      filename: `${item.title}-${item.roomId}`,
+                                    })
+                                  }
+                                />
+
+                                {item.isScheduled && (
+                                  <ProgressButton
+                                    variant="outline"
+                                    size="xs"
+                                    status={copiedRoomId === item.roomId ? 'success' : 'idle'}
+                                    idleLabel="Copy Invite Link"
+                                    successLabel="Copied!"
+                                    idleIcon={<Copy className="h-2.5 w-2.5 text-[#6D5EF5] dark:text-[#C5BFFF]" aria-hidden="true" />}
+                                    successDurationMs={2000}
+                                    onClick={() => void handleCopyInvite(item.roomId)}
+                                  />
+                                )}
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        // Deadline item
+                        const deadlineEnd = new Date(item.dueAt.getTime() + 30 * 60_000);
                         const roomUrl = `${window.location.origin}/room/${item.roomId}`;
-                        const gcalUrl = buildGoogleCalendarUrl({
-                          title: item.title,
-                          start: item.start,
-                          end: item.end,
-                          description: [item.description, `Join ECO Room: ${roomUrl}`]
-                            .filter(Boolean)
-                            .join('\n\n'),
+                        const gcalDeadlineUrl = buildGoogleCalendarUrl({
+                          title: `[Deadline] ${item.title}`,
+                          start: item.dueAt,
+                          end: deadlineEnd,
+                          description: `Assignee: ${item.assignee}\nMeeting: ${item.meetingTitle}\nRoom: ${roomUrl}`,
                           location: roomUrl,
                         });
 
                         return (
                           <div
                             key={item.id}
-                            className="space-y-2 rounded-xl border border-sky-500/20 bg-white p-3 shadow-2xs dark:border-sky-400/25 dark:bg-[#191C34]"
+                            className="space-y-2 rounded-xl border border-amber-500/25 bg-white p-3 shadow-2xs dark:border-amber-400/28 dark:bg-[#191C34]"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
                                 <p className="truncate text-xs font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
                                   {item.title}
                                 </p>
-                                <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
-                                  <Clock className="h-3 w-3 text-sky-600 dark:text-sky-400" aria-hidden="true" />
-                                  <span>
-                                    {formatTimeShort(item.start)} &middot; {item.durationMinutes}m
-                                  </span>
+                                <p className="mt-0.5 text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
+                                  {item.assignee} &middot; Due {formatTimeShort(item.dueAt)}
                                 </p>
                               </div>
-                              <span
-                                className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                                  item.isScheduled
-                                    ? 'border-sky-500/25 bg-sky-500/12 text-sky-800 dark:border-sky-400/30 dark:bg-sky-500/18 dark:text-sky-200'
-                                    : 'border-indigo-200 bg-[#F3F4FC] text-[#5C5E78] dark:border-[#9B91FF]/20 dark:bg-[#232645] dark:text-[#A7AAC8]'
-                                }`}
-                              >
-                                {item.isScheduled ? 'Scheduled' : 'Past'}
+                              <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/12 px-2 py-0.5 text-[10px] font-semibold text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/18 dark:text-amber-200">
+                                Deadline
                               </span>
                             </div>
 
                             <div className="flex flex-wrap items-center gap-1.5">
                               <a
-                                href={gcalUrl}
+                                href={gcalDeadlineUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex min-h-7 items-center gap-1 rounded-full border border-indigo-200/80 bg-[#F8F9FE] px-2.5 py-0.5 text-[10px] font-semibold text-[#1C1B33] hover:border-[#6D5EF5]/40 dark:border-[#9B91FF]/22 dark:bg-[#232645] dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45"
@@ -688,116 +886,32 @@ export function RoomCalendarPopover({
                                 <span>Add to Google Calendar</span>
                               </a>
 
-                              <button
-                                type="button"
+                              <ProgressButton
+                                variant="outline"
+                                size="xs"
+                                status={downloadedIcsId === item.id ? 'success' : 'idle'}
+                                idleLabel=".ics"
+                                successLabel="Saved!"
+                                idleIcon={<Download className="h-2.5 w-2.5" aria-hidden="true" />}
+                                successDurationMs={1800}
                                 onClick={() =>
-                                  downloadIcsFile({
-                                    title: item.title,
-                                    start: item.start,
-                                    end: item.end,
-                                    description: [item.description, `Join ECO Room: ${roomUrl}`]
-                                      .filter(Boolean)
-                                      .join('\n\n'),
+                                  handleDownloadIcs(item.id, {
+                                    title: `[Deadline] ${item.title}`,
+                                    start: item.dueAt,
+                                    end: deadlineEnd,
+                                    description: `Assignee: ${item.assignee}\nMeeting: ${item.meetingTitle}\nRoom: ${roomUrl}`,
                                     location: roomUrl,
-                                    filename: `${item.title}-${item.roomId}`,
+                                    filename: `deadline-${item.title}`,
                                   })
                                 }
-                                className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#5C5E78] hover:border-[#6D5EF5]/40 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
-                              >
-                                <Download className="h-2.5 w-2.5" aria-hidden="true" />
-                                <span>.ics</span>
-                              </button>
-
-                              {item.isScheduled && (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleCopyInvite(item.roomId)}
-                                  className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#6D5EF5] hover:border-[#6D5EF5]/40 dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#C5BFFF] dark:hover:border-[#9B91FF]/45"
-                                >
-                                  {copiedRoomId === item.roomId ? (
-                                    <>
-                                      <Check className="h-2.5 w-2.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                                      <span className="text-emerald-700 dark:text-emerald-200">
-                                        Copied!
-                                      </span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Copy className="h-2.5 w-2.5" aria-hidden="true" />
-                                      <span>Copy Invite Link</span>
-                                    </>
-                                  )}
-                                </button>
-                              )}
+                              />
                             </div>
                           </div>
                         );
-                      }
-
-                      // Deadline item
-                      const deadlineEnd = new Date(item.dueAt.getTime() + 30 * 60_000);
-                      const roomUrl = `${window.location.origin}/room/${item.roomId}`;
-                      const gcalDeadlineUrl = buildGoogleCalendarUrl({
-                        title: `[Deadline] ${item.title}`,
-                        start: item.dueAt,
-                        end: deadlineEnd,
-                        description: `Assignee: ${item.assignee}\nMeeting: ${item.meetingTitle}\nRoom: ${roomUrl}`,
-                        location: roomUrl,
-                      });
-
-                      return (
-                        <div
-                          key={item.id}
-                          className="space-y-2 rounded-xl border border-amber-500/25 bg-white p-3 shadow-2xs dark:border-amber-400/28 dark:bg-[#191C34]"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="truncate text-xs font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
-                                {item.title}
-                              </p>
-                              <p className="mt-0.5 text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
-                                {item.assignee} &middot; Due {formatTimeShort(item.dueAt)}
-                              </p>
-                            </div>
-                            <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/12 px-2 py-0.5 text-[10px] font-semibold text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/18 dark:text-amber-200">
-                              Deadline
-                            </span>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <a
-                              href={gcalDeadlineUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex min-h-7 items-center gap-1 rounded-full border border-indigo-200/80 bg-[#F8F9FE] px-2.5 py-0.5 text-[10px] font-semibold text-[#1C1B33] hover:border-[#6D5EF5]/40 dark:border-[#9B91FF]/22 dark:bg-[#232645] dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45"
-                            >
-                              <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
-                              <span>Add to Google Calendar</span>
-                            </a>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                downloadIcsFile({
-                                  title: `[Deadline] ${item.title}`,
-                                  start: item.dueAt,
-                                  end: deadlineEnd,
-                                  description: `Assignee: ${item.assignee}\nMeeting: ${item.meetingTitle}\nRoom: ${roomUrl}`,
-                                  location: roomUrl,
-                                  filename: `deadline-${item.title}`,
-                                })
-                              }
-                              className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#5C5E78] hover:border-[#6D5EF5]/40 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
-                            >
-                              <Download className="h-2.5 w-2.5" aria-hidden="true" />
-                              <span>.ics</span>
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                      })}
+                    </div>
+                  )}
+                </SkeletonHandoff>
               </div>
             </div>
           </div>,
