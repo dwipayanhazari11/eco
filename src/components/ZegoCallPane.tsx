@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ZegoUIKitPrebuilt } from '@zegocloud/zego-uikit-prebuilt';
 import { AlertCircle, VideoOff } from 'lucide-react';
+import { auth } from '../lib/firebase';
 
 interface ZegoCallPaneProps {
   roomId: string;
@@ -25,64 +26,103 @@ export function ZegoCallPane({
     const container = containerRef.current;
     if (!container || !roomId || !userId) return;
 
-    const rawAppId = (import.meta.env.VITE_ZEGO_APP_ID ?? '').trim();
-    const appID = Number(rawAppId);
-    const serverSecret = (import.meta.env.VITE_ZEGO_SERVER_SECRET ?? '').trim();
-
-    if (!rawAppId || Number.isNaN(appID) || appID <= 0 || !serverSecret) {
-      setCallError(
-        'ZegoCloud credentials (VITE_ZEGO_APP_ID and VITE_ZEGO_SERVER_SECRET) are missing or invalid in .env.local.'
-      );
-      return;
-    }
+    let cancelled = false;
+    let zp: ZegoUIKitPrebuilt | null = null;
+    const abortController = new AbortController();
 
     setCallError(null);
-    let zp: ZegoUIKitPrebuilt | null = null;
 
-    try {
-      const kitToken = ZegoUIKitPrebuilt.generateKitTokenForTest(
-        appID,
-        serverSecret,
-        roomId,
-        userId,
-        userName || 'Participant'
-      );
+    const initializeCall = async () => {
+      try {
+        const currentUser = auth.currentUser;
+        if (!currentUser) {
+          throw new Error('Authentication required to join video call.');
+        }
 
-      zp = ZegoUIKitPrebuilt.create(kitToken);
-      zp.joinRoom({
-        container,
-        scenario: {
-          mode: ZegoUIKitPrebuilt.GroupCall,
-        },
-        showPreJoinView: false,
-        showLeavingView: false,
-        showLeaveRoomConfirmDialog: false,
-        turnOnMicrophoneWhenJoining: true,
-        turnOnCameraWhenJoining: true,
-        showMyMicrophoneToggleButton: true,
-        showMyCameraToggleButton: true,
-        showScreenSharingButton: true,
-        showTextChat: true,
-        showUserList: true,
-        showLayoutButton: true,
-        showAudioVideoSettingsButton: true,
-        sharedLinks: [
-          {
-            name: 'ECO Invite Link',
-            url: `${window.location.origin}/room/${roomId}`,
+        const idToken = await currentUser.getIdToken();
+        const response = await fetch('/api/zego-token', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
           },
-        ],
-        onLeaveRoom: () => {
-          onLeaveRoomRef.current?.();
-        },
-      });
-    } catch (err) {
-      setCallError(
-        err instanceof Error ? err.message : 'Unable to initialize ZegoCloud video room.'
-      );
-    }
+          body: JSON.stringify({
+            roomId,
+            userId,
+            userName: userName || 'Participant',
+          }),
+          signal: abortController.signal,
+        });
+
+        const payload = (await response.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: string;
+          token?: string;
+          appId?: number;
+          userId?: string;
+          userName?: string;
+        };
+
+        if (cancelled) return;
+
+        if (!response.ok || !payload.ok || !payload.token || !payload.appId) {
+          throw new Error(
+            payload.error || `Failed to obtain video call token (HTTP ${response.status}).`
+          );
+        }
+
+        const kitToken = ZegoUIKitPrebuilt.generateKitTokenForProduction(
+          Number(payload.appId),
+          payload.token,
+          roomId,
+          payload.userId || userId,
+          payload.userName || userName || 'Participant'
+        );
+
+        if (cancelled) return;
+
+        zp = ZegoUIKitPrebuilt.create(kitToken);
+        zp.joinRoom({
+          container,
+          scenario: {
+            mode: ZegoUIKitPrebuilt.GroupCall,
+          },
+          showPreJoinView: false,
+          showLeavingView: false,
+          showLeaveRoomConfirmDialog: false,
+          turnOnMicrophoneWhenJoining: true,
+          turnOnCameraWhenJoining: true,
+          showMyMicrophoneToggleButton: true,
+          showMyCameraToggleButton: true,
+          showScreenSharingButton: true,
+          showTextChat: true,
+          showUserList: true,
+          showLayoutButton: true,
+          showAudioVideoSettingsButton: true,
+          sharedLinks: [
+            {
+              name: 'ECO Invite Link',
+              url: `${window.location.origin}/room/${roomId}`,
+            },
+          ],
+          onLeaveRoom: () => {
+            onLeaveRoomRef.current?.();
+          },
+        });
+      } catch (err) {
+        if (cancelled) return;
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setCallError(
+          err instanceof Error ? err.message : 'Unable to initialize ZegoCloud video room.'
+        );
+      }
+    };
+
+    void initializeCall();
 
     return () => {
+      cancelled = true;
+      abortController.abort();
       try {
         zp?.destroy();
       } catch {

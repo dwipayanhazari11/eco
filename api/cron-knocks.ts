@@ -1,5 +1,4 @@
-import { collection, doc, getDocs, query, updateDoc, where } from 'firebase/firestore/lite';
-import { getServerFirestore } from './_lib/firebaseServer';
+import { getAdminFirestore, handleApiError } from './_lib/firebaseServer';
 import {
   createGmailTransporter,
   escapeHtml,
@@ -97,12 +96,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   }
 
   try {
-    const db = getServerFirestore();
-    const meetingsQuery = query(
-      collection(db, 'meetings'),
-      where('status', 'in', ['completed', 'live'])
-    );
-    const snapshot = await getDocs(meetingsQuery);
+    const db = getAdminFirestore();
+    const snapshot = await db
+      .collection('meetings')
+      .where('status', 'in', ['completed', 'live'])
+      .get();
 
     const { transporter, fromAddress } = createGmailTransporter();
     const nowMs = Date.now();
@@ -210,7 +208,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         const existingKnocks = Array.isArray(meeting.knockRequests)
           ? meeting.knockRequests
           : [];
-        await updateDoc(doc(db, 'meetings', meetingSnap.id), {
+        await db.collection('meetings').doc(meetingSnap.id).update({
           tasks: updatedTasks,
           knockStatus: 'sent',
           knockRequests: [...existingKnocks, ...newKnockRecords],
@@ -226,9 +224,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       errors,
     });
   } catch (err) {
-    console.error('[api/cron-knocks] Error:', err);
-    sendJson(res, 500, {
-      error: err instanceof Error ? err.message : 'Internal error in cron-knocks.',
-    });
+    handleApiError(res, err, 'api/cron-knocks');
   }
 }

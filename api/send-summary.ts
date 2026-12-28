@@ -1,5 +1,10 @@
-import { doc, getDoc, updateDoc } from 'firebase/firestore/lite';
-import { getServerFirestore } from './_lib/firebaseServer';
+import {
+  getAdminFirestore,
+  handleApiError,
+  HttpError,
+  isMeetingAuthorized,
+  verifyFirebaseIdToken,
+} from './_lib/firebaseServer';
 import {
   createGmailTransporter,
   escapeHtml,
@@ -48,7 +53,10 @@ function collectUniqueRecipients(meeting: Partial<MeetingDocument>): RecipientTa
     for (const t of meeting.tasks) {
       if (t && typeof t === 'object') {
         const task = t as Partial<MeetingTask>;
-        addCandidate(task.memberEmail || task.email, task.memberName || task.assignee || task.owner);
+        addCandidate(
+          task.memberEmail || task.email,
+          task.memberName || task.assignee || task.owner
+        );
       }
     }
   }
@@ -165,88 +173,62 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   }
 
   try {
+    const decoded = await verifyFirebaseIdToken(req);
+
     const body = await readJsonBody<{
       roomId?: string;
       meetingSnapshot?: Partial<MeetingDocument>;
     }>(req);
-    const roomId = (body.roomId ?? '').trim();
+
+    const roomId = typeof body.roomId === 'string' ? body.roomId.trim() : '';
+    if (!roomId) {
+      throw new HttpError(400, 'Missing required field: roomId');
+    }
+
+    const db = getAdminFirestore();
+    const meetingRef = db.collection('meetings').doc(roomId);
+    const snap = await meetingRef.get();
+
+    if (!snap.exists) {
+      throw new HttpError(404, `Meeting room "${roomId}" not found.`);
+    }
+
+    const storedMeeting = (snap.data() ?? {}) as Partial<MeetingDocument>;
+    if (!isMeetingAuthorized(storedMeeting, decoded)) {
+      throw new HttpError(
+        403,
+        'Forbidden: Only the meeting host or a registered participant can dispatch task sheet emails.'
+      );
+    }
+
     const meetingSnapshot =
       body.meetingSnapshot && typeof body.meetingSnapshot === 'object'
         ? body.meetingSnapshot
         : undefined;
 
-    if (!roomId) {
-      sendJson(res, 400, { error: 'Missing required field: roomId' });
-      return;
-    }
-
-    const db = getServerFirestore();
-    const meetingRef = doc(db, 'meetings', roomId);
-    let meeting: Partial<MeetingDocument> | null = null;
-    let firestoreWarning: string | undefined;
-
-    try {
-      const snap = await getDoc(meetingRef);
-      if (snap.exists()) {
-        meeting = snap.data() as Partial<MeetingDocument>;
-      } else if (!meetingSnapshot) {
-        sendJson(res, 404, { error: `Meeting room "${roomId}" not found.` });
-        return;
-      }
-    } catch (readErr) {
-      console.error('[send-summary] Firestore read failed:', readErr);
-      if (!meetingSnapshot) {
-        const msg =
-          readErr instanceof Error ? readErr.message : 'Failed to read meeting from Firestore.';
-        sendJson(res, 500, { error: msg });
-        return;
-      }
-      firestoreWarning =
-        readErr instanceof Error ? readErr.message : 'Firestore read failed; used meetingSnapshot.';
-    }
-
-    if (meetingSnapshot) {
-      meeting = {
-        ...(meeting ?? {}),
-        title: meetingSnapshot.title ?? meeting?.title,
-        summary: meetingSnapshot.summary ?? meeting?.summary,
-        participants: Array.isArray(meetingSnapshot.participants)
-          ? meetingSnapshot.participants
-          : meeting?.participants,
-        tasks: Array.isArray(meetingSnapshot.tasks)
-          ? meetingSnapshot.tasks
-          : meeting?.tasks,
-      };
-    }
-
-    if (!meeting) {
-      sendJson(res, 404, { error: `Meeting room "${roomId}" not found.` });
-      return;
-    }
+    const meeting: Partial<MeetingDocument> = meetingSnapshot
+      ? {
+          ...storedMeeting,
+          title: meetingSnapshot.title ?? storedMeeting.title,
+          summary: meetingSnapshot.summary ?? storedMeeting.summary,
+          participants: Array.isArray(meetingSnapshot.participants)
+            ? meetingSnapshot.participants
+            : storedMeeting.participants,
+          tasks: Array.isArray(meetingSnapshot.tasks)
+            ? meetingSnapshot.tasks
+            : storedMeeting.tasks,
+        }
+      : storedMeeting;
 
     const recipients = collectUniqueRecipients(meeting);
-
     if (recipients.length === 0) {
-      sendJson(res, 400, {
-        error: 'No valid recipient email addresses found in participants or tasks.',
-      });
-      return;
+      throw new HttpError(
+        400,
+        'No valid recipient email addresses found in participants or tasks.'
+      );
     }
 
-    let transporter: ReturnType<typeof createGmailTransporter>['transporter'];
-    let fromAddress: string;
-    try {
-      ({ transporter, fromAddress } = createGmailTransporter());
-    } catch (smtpConfigErr) {
-      console.error('[send-summary] Gmail SMTP config error:', smtpConfigErr);
-      sendJson(res, 500, {
-        error:
-          smtpConfigErr instanceof Error
-            ? smtpConfigErr.message
-            : 'Gmail SMTP credentials are missing or invalid.',
-      });
-      return;
-    }
+    const { transporter, fromAddress } = createGmailTransporter();
 
     const deliveries: EmailDeliveryRecord[] = [];
     const subject = `ECO Task Sheet & Summary: ${meeting.title || roomId}`;
@@ -290,25 +272,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const emailDeliveryStatus =
       sentCount === deliveries.length ? 'sent' : sentCount > 0 ? 'partial' : 'failed';
 
-    try {
-      await updateDoc(meetingRef, {
-        summaryEmailSent: sentCount > 0,
-        emailDeliveryStatus,
-        emailDeliveries: deliveries,
-      });
-    } catch (writeErr) {
-      console.error('[send-summary] Firestore update failed (browser client will update):', writeErr);
-      if (!firestoreWarning) {
-        firestoreWarning =
-          writeErr instanceof Error
-            ? writeErr.message
-            : 'Firestore update skipped due to permissions.';
-      }
-    }
+    await meetingRef.update({
+      summaryEmailSent: sentCount > 0,
+      emailDeliveryStatus,
+      emailDeliveries: deliveries,
+    });
 
     if (sentCount === 0) {
       const failureMsg = deliveries[0]?.error || 'Failed to send task sheet emails.';
-      console.error('[send-summary] All email deliveries failed:', failureMsg);
       sendJson(res, 502, {
         error: failureMsg,
         sentTo: [],
@@ -325,12 +296,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       failedCount,
       summaryEmailSent: true,
       deliveries,
-      ...(firestoreWarning ? { firestoreWarning } : {}),
     });
   } catch (err) {
-    console.error('[send-summary] Unhandled error:', err);
-    sendJson(res, 500, {
-      error: err instanceof Error ? err.message : 'Internal error in send-summary.',
-    });
+    handleApiError(res, err, 'api/send-summary');
   }
 }

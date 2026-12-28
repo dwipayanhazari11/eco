@@ -409,20 +409,6 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
         : [];
       const sentCount = typeof data.sentCount === 'number' ? data.sentCount : sentTo.length;
 
-      // Update summaryEmailSent from authenticated browser client
-      try {
-        await updateDoc(doc(db, 'meetings', meeting.roomId), {
-          summaryEmailSent: true,
-          emailDeliveryStatus: 'sent',
-          ...(Array.isArray(data.deliveries) ? { emailDeliveries: data.deliveries } : {}),
-        });
-      } catch (clientWriteErr) {
-        console.warn(
-          '[EcoAssistantPanel] Client summaryEmailSent update warning:',
-          clientWriteErr
-        );
-      }
-
       return { sentCount, sentTo };
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
@@ -466,10 +452,14 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
     let compiledResult: Awaited<ReturnType<typeof compileMeetingWithGemini>> | null = null;
 
     try {
+      const tokenUser = auth.currentUser ?? currentUser;
+      const idToken = await tokenUser.getIdToken();
       compiledResult = await compileMeetingWithGemini({
+        roomId: meeting.roomId,
         title: meeting.title,
         liveNotes: notes,
         participants: Array.isArray(meeting.participants) ? meeting.participants : [],
+        idToken,
       });
 
       await updateDoc(doc(db, 'meetings', meeting.roomId), {

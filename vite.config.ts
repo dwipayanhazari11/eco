@@ -7,6 +7,8 @@ import tailwindcss from '@tailwindcss/vite';
 const projectRoot = fileURLToPath(new URL('.', import.meta.url));
 
 const API_ROUTE_MODULES: Record<string, string> = {
+  '/api/ai-assistant': '/api/ai-assistant.ts',
+  '/api/zego-token': '/api/zego-token.ts',
   '/api/send-summary': '/api/send-summary.ts',
   '/api/cron-knocks': '/api/cron-knocks.ts',
 };
