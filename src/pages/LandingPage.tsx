@@ -12,6 +12,10 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { EcoLogo } from '../components/EcoLogo';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { RippleHalo } from '../components/RippleHalo';
+import { PillGlideTabs } from '../components/motion';
+
+type LandingNavTab = 'home' | 'calendar' | 'features';
 
 function getSafeRedirectPath(raw: string | null | undefined): string {
   if (!raw || !raw.startsWith('/') || raw.startsWith('//')) {
@@ -30,10 +34,25 @@ function formatAuthError(err: unknown): string {
   return 'Unable to sign in with Google right now.';
 }
 
-const FEATURE_PILLS = [
-  { label: 'Instant Rooms', icon: Video },
-  { label: 'Smart Action Sheets', icon: FileSpreadsheet },
-  { label: 'Automated Knocks', icon: BellRing },
+const FEATURES = [
+  {
+    title: 'Instant Rooms',
+    description:
+      'Launch high-definition video calls in one click and share clean invite links that drop teammates right in.',
+    icon: Video,
+  },
+  {
+    title: 'Smart Action Sheets',
+    description:
+      'Capture live speech or manual notes, then turn discussions into assigned tasks with deadlines automatically.',
+    icon: FileSpreadsheet,
+  },
+  {
+    title: 'Automated Knocks',
+    description:
+      'Send summary task sheets by email and trigger gentle 48-hour and 24-hour reminders before work is due.',
+    icon: BellRing,
+  },
 ] as const;
 
 export function LandingPage() {
@@ -43,6 +62,7 @@ export function LandingPage() {
   const [searchParams] = useSearchParams();
   const prefersReducedMotion = useReducedMotion();
 
+  const [activeNav, setActiveNav] = useState<LandingNavTab>('home');
   const [signingIn, setSigningIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,185 +92,195 @@ export function LandingPage() {
     }
   };
 
+  const handleNavChange = (next: LandingNavTab) => {
+    if (next === 'calendar') {
+      navigate('/calendar');
+      return;
+    }
+
+    setActiveNav(next);
+    if (next === 'features') {
+      document
+        .getElementById('eco-features')
+        ?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+      return;
+    }
+
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+  };
+
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-gradient-to-b from-[#F6F7FB] via-[#EFF2FC] to-[#E3ECFF] text-[#1C1B33] dark:from-[#0B0C18] dark:via-[#101225] dark:to-[#151836] dark:text-[#F1F0FB]">
-      {/* Soft ambient glow and subtle tactile film grain */}
-      <div
-        aria-hidden="true"
-        className="eco-mesh-accent pointer-events-none absolute -top-28 right-[8%] h-[26rem] w-[26rem] rounded-full opacity-30 blur-[105px] dark:opacity-18"
-      />
-      <div
-        aria-hidden="true"
-        className="eco-mesh-accent pointer-events-none absolute -bottom-24 left-1/2 h-[22rem] w-[42rem] -translate-x-1/2 rounded-full opacity-20 blur-[120px] dark:opacity-15"
-      />
-      <div aria-hidden="true" className="eco-grain pointer-events-none absolute inset-0" />
+    <div className="eco-canvas-bg relative flex min-h-dvh flex-col overflow-x-clip text-[#0B0E26] dark:text-[#FFFFFF]">
+      {/* Fixed blue + purple ambient aurora washes & ultra-faint dark starlight (zero grid lines, zero orange) */}
+      <div aria-hidden="true" className="eco-aurora-layer" />
+      <div aria-hidden="true" className="eco-starlight" />
+      <div aria-hidden="true" className="eco-grain pointer-events-none fixed inset-0 z-0" />
 
-      {/* Minimal Top Header */}
-      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6 sm:px-8">
-        <EcoLogo size="md" />
-
-        <div className="flex items-center gap-3">
-          <div className="eco-glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#5C5E78] dark:text-[#A7AAC8]">
-            <span
-              aria-hidden="true"
-              className="eco-mesh-accent h-2 w-2 rounded-full shadow-[0_0_8px_rgba(109,94,245,0.5)]"
-            />
-            <span className="hidden sm:inline">AI Meeting Workspace</span>
-            <span className="sm:hidden">AI Workspace</span>
+      {/* Floating Minimal Header */}
+      <header className="relative z-20 mx-auto w-full max-w-6xl px-5 pt-5 sm:px-8 sm:pt-6">
+        <div className="flex items-center justify-between gap-3 md:grid md:grid-cols-[1fr_auto_1fr]">
+          {/* Left: Brand Lockup */}
+          <div className="flex items-center justify-start">
+            <EcoLogo size="md" />
           </div>
-          <ThemeToggle />
+
+          {/* Center: Frosted Pill Nav (desktop) */}
+          <div className="hidden justify-center md:flex">
+            <PillGlideTabs<LandingNavTab>
+              ariaLabel="Primary navigation"
+              value={activeNav}
+              onChange={handleNavChange}
+              size="sm"
+              items={[
+                { id: 'home', label: 'Home' },
+                { id: 'calendar', label: 'Calendar' },
+                { id: 'features', label: 'Features' },
+              ]}
+            />
+          </div>
+
+          {/* Right: Theme Toggle + Sign in Pill */}
+          <div className="flex items-center justify-end gap-2.5 sm:gap-3">
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => void handleGoogleSignIn()}
+              disabled={signingIn || loading}
+              className="eco-cta-pill inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full px-4 py-1.5 text-xs font-semibold text-white transition-[transform,box-shadow,background] duration-200 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-65 sm:px-5"
+            >
+              {signingIn ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <span>Sign in</span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Compact Centered Pill Nav (mobile) */}
+        <div className="mt-4 flex justify-center md:hidden">
+          <PillGlideTabs<LandingNavTab>
+            ariaLabel="Primary navigation"
+            value={activeNav}
+            onChange={handleNavChange}
+            size="sm"
+            items={[
+              { id: 'home', label: 'Home' },
+              { id: 'calendar', label: 'Calendar' },
+              { id: 'features', label: 'Features' },
+            ]}
+          />
         </div>
       </header>
 
-      {/* Main Editorial Two-Column Hero + Sign-In Card */}
-      <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-6 pt-6 pb-20 sm:px-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16 lg:pt-8">
-        {/* Left Column */}
+      {/* Centered Hero Stage */}
+      <main className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 pt-14 pb-20 text-center sm:px-8 sm:pt-20 sm:pb-28">
         <motion.section
           aria-labelledby="hero-heading"
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="space-y-8"
+          className="flex w-full flex-col items-center"
         >
-          <div className="space-y-5">
-            <h1
-              id="hero-heading"
-              className="font-display text-4xl leading-[1.08] font-extrabold tracking-tight text-[#1C1B33] sm:text-5xl lg:text-[3.5rem] dark:text-[#F1F0FB]"
-            >
-              Every meeting,{' '}
-              <span className="bg-gradient-to-r from-[#6D5EF5] via-[#7E74FA] to-[#569DF8] bg-clip-text text-transparent dark:from-[#9B91FF] dark:via-[#B2A8FF] dark:to-[#7DB9FF]">
-                clearly echoed.
+          <h1
+            id="hero-heading"
+            className="font-display max-w-3xl text-4xl leading-[1.06] font-extrabold tracking-[-0.03em] text-[#0B0E26] sm:text-5xl lg:text-[4rem] dark:text-[#FFFFFF]"
+          >
+            Video calls that finish the work.
+          </h1>
+
+          <p className="mt-5 max-w-lg text-base leading-relaxed text-[#373E63] sm:text-lg dark:text-[#B1B8D6]">
+            Start a room in one click. Notes and task sheets build themselves.
+          </p>
+
+          {isRoomRedirect && (
+            <div className="eco-glass mt-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs text-[#4C3ED8] dark:text-[#D5D0FF]">
+              <span>
+                Destination room:{' '}
+                <code className="font-mono font-semibold text-[#0E1020] dark:text-[#FFFFFF]">
+                  {redirectTarget.replace('/room/', '')}
+                </code>
               </span>
-            </h1>
-
-            <p className="max-w-xl text-base leading-relaxed text-[#5C5E78] sm:text-lg dark:text-[#A7AAC8]">
-              Host live video calls with real-time AI notes that distill decisions into clean
-              action sheets and automated deadline knocks.
-            </p>
-          </div>
-
-          <ul className="flex flex-wrap items-center gap-3">
-            {FEATURE_PILLS.map(({ label, icon: Icon }) => (
-              <li
-                key={label}
-                className="eco-glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-[#1C1B33] dark:text-[#F1F0FB]"
-              >
-                <Icon className="h-3.5 w-3.5 text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />
-                <span>{label}</span>
-              </li>
-            ))}
-          </ul>
-        </motion.section>
-
-        {/* Right Column: Frosted-Glass Sign-In Card */}
-        <motion.section
-          aria-labelledby="login-heading"
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full"
-        >
-          <div className="eco-glass relative overflow-hidden rounded-[28px] p-8 sm:p-10">
-            {/* Subtle top acoustic accent line */}
-            <div
-              aria-hidden="true"
-              className="eco-mesh-accent pointer-events-none absolute inset-x-0 top-0 h-1.5 opacity-80"
-            />
-
-            <div className="space-y-2.5">
-              <h2
-                id="login-heading"
-                className="font-display text-2xl font-bold tracking-tight text-[#1C1B33] dark:text-[#F1F0FB]"
-              >
-                Welcome to ECO
-              </h2>
-              <p className="text-sm leading-relaxed text-[#5C5E78] dark:text-[#A7AAC8]">
-                {isRoomRedirect
-                  ? 'Sign in with Google to step straight into your live meeting room.'
-                  : 'Sign in with Google to host rooms, capture notes, and send task sheets.'}
-              </p>
+              <ArrowRight className="h-3.5 w-3.5 text-[#6D5EF5] dark:text-[#8F82FF]" aria-hidden="true" />
             </div>
+          )}
 
-            {isRoomRedirect && (
-              <div className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-[#6D5EF5]/20 bg-[#6D5EF5]/8 px-4 py-3 text-xs text-[#3F34B8] dark:border-[#9B91FF]/28 dark:bg-[#6D5EF5]/18 dark:text-[#D5D0FF]">
-                <span>
-                  Destination room:{' '}
-                  <code className="font-mono font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
-                    {redirectTarget.replace('/room/', '')}
-                  </code>
-                </span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />
-              </div>
-            )}
-
-            {error && (
-              <div
-                role="alert"
-                className="mt-6 flex items-start gap-2.5 rounded-2xl border border-rose-500/25 bg-rose-50/90 px-4 py-3.5 text-sm text-rose-900 shadow-sm dark:border-rose-400/30 dark:bg-rose-500/15 dark:text-rose-200"
-              >
-                <AlertCircle
-                  className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-300"
-                  aria-hidden="true"
-                />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div className="mt-8 space-y-5">
-              <motion.button
+          {/* Concentric Stadium-Pill Ripple Halo framing the primary CTA */}
+          <div className="mt-8 sm:mt-10">
+            <RippleHalo variant="hero">
+              <button
                 type="button"
-                onClick={handleGoogleSignIn}
+                onClick={() => void handleGoogleSignIn()}
                 disabled={signingIn || loading}
-                whileHover={
-                  prefersReducedMotion || signingIn || loading ? undefined : { y: -2 }
-                }
-                whileTap={
-                  prefersReducedMotion || signingIn || loading ? undefined : { y: 0 }
-                }
-                transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-2xl border border-[#6D5EF5]/18 bg-white px-5 py-3.5 text-sm font-semibold text-[#1C1B33] shadow-[0_10px_28px_-10px_rgba(109,94,245,0.28),0_2px_8px_rgba(28,27,51,0.05)] transition-colors hover:border-[#6D5EF5]/35 hover:bg-[#FAF9FF] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#9B91FF]/28 dark:bg-[#1D203B] dark:text-[#F1F0FB] dark:shadow-[0_10px_28px_-10px_rgba(0,0,0,0.55)] dark:hover:border-[#9B91FF]/50 dark:hover:bg-[#242849]"
+                className="eco-cta-pill inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-7 py-3 text-sm font-semibold text-white whitespace-nowrap transition-[transform,box-shadow,background] duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65 sm:min-h-[52px] sm:px-8 sm:text-[15px]"
               >
                 {signingIn || loading ? (
                   <>
-                    <Loader2
-                      className="h-5 w-5 animate-spin text-[#6D5EF5] dark:text-[#9B91FF]"
-                      aria-hidden="true"
-                    />
-                    <span>{loading ? 'Checking session…' : 'Signing in with Google…'}</span>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>{loading ? 'Checking session…' : 'Signing in…'}</span>
                   </>
                 ) : (
                   <>
-                    <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
-                      <path
-                        fill="#4285F4"
-                        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-                      />
-                      <path
-                        fill="#34A853"
-                        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-                      />
-                      <path
-                        fill="#FBBC05"
-                        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-                      />
-                      <path
-                        fill="#EA4335"
-                        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-                      />
-                    </svg>
-                    <span>Continue with Google</span>
+                    <span>Get started</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}
-              </motion.button>
-
-              <p className="text-center text-xs leading-relaxed text-[#5C5E78] dark:text-[#A7AAC8]">
-                Protected invite links take you straight into your room right after Google
-                sign-in.
-              </p>
-            </div>
+              </button>
+            </RippleHalo>
           </div>
+
+          {error && (
+            <div
+              role="alert"
+              className="mt-4 flex max-w-md items-start gap-2.5 rounded-2xl border border-rose-500/25 bg-rose-50/90 px-4 py-3 text-left text-xs text-rose-900 shadow-sm dark:border-rose-400/30 dark:bg-rose-500/15 dark:text-rose-200"
+            >
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-300"
+                aria-hidden="true"
+              />
+              <span>{error}</span>
+            </div>
+          )}
         </motion.section>
       </main>
+
+      {/* Clean Minimal Features Section */}
+      <section
+        id="eco-features"
+        aria-labelledby="features-heading"
+        className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-8 px-6 pb-20 sm:px-8 sm:pb-24"
+      >
+        <div className="mb-8 text-center">
+          <h2
+            id="features-heading"
+            className="font-display text-2xl font-bold tracking-tight text-[#0B0E26] sm:text-3xl dark:text-[#FFFFFF]"
+          >
+            Built for meetings that ship.
+          </h2>
+          <p className="mx-auto mt-2 max-w-lg text-sm text-[#373E63] dark:text-[#B1B8D6]">
+            Every call stays organized from hello to follow-through.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:gap-5 md:grid-cols-3">
+          {FEATURES.map(({ title, description, icon: Icon }) => (
+            <article
+              key={title}
+              className="eco-glass flex flex-col gap-3 rounded-3xl p-6 transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none"
+            >
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-[#4F46E5]/20 bg-[#2563EB]/10 text-[#2563EB] dark:border-[rgba(180,190,255,0.18)] dark:bg-[#8F82FF]/15 dark:text-[#C8C2FF]">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h3 className="font-display text-base font-bold text-[#0B0E26] dark:text-[#FFFFFF]">
+                {title}
+              </h3>
+              <p className="text-sm leading-relaxed text-[#373E63] dark:text-[#B1B8D6]">
+                {description}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

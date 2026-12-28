@@ -2,11 +2,16 @@
   <title>eco</title>
   <style>
     .eco-icon-stroke {
-      stroke: #211c19;
+      stroke: #2563EB;
+    }
+    @media (prefers-color-scheme: light) {
+      .eco-icon-stroke {
+        stroke: #2563EB;
+      }
     }
     @media (prefers-color-scheme: dark) {
       .eco-icon-stroke {
-        stroke: #faf7ef;
+        stroke: #FFFFFF;
       }
     }
   </style>

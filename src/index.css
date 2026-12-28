@@ -9,52 +9,58 @@
 
 :root {
   color-scheme: light;
-  --eco-bg: #F6F7FB;
+  --eco-bg: #F4F6FF;
+  --eco-bg-soft: #EEF1FF;
   --eco-surface: #FFFFFF;
-  --eco-surface-muted: #F3F4FC;
-  --eco-ink: #1C1B33;
-  --eco-ink-secondary: #5C5E78;
-  --eco-ink-muted: #8B8FA8;
+  --eco-surface-muted: #EEF1FF;
+  --eco-ink: #0B0E26;
+  --eco-ink-secondary: #373E63;
+  --eco-ink-muted: #646B8E;
   --eco-accent: #6D5EF5;
-  --eco-accent-text: #4638CA;
-  --eco-periwinkle: #9B91FF;
-  --eco-sky: #7DB9FF;
-  --eco-border: rgba(109, 94, 245, 0.14);
-  --eco-glass-bg: rgba(255, 255, 255, 0.78);
-  --eco-glass-border: rgba(109, 94, 245, 0.14);
+  --eco-accent-bright: #8B5CF6;
+  --eco-accent-blue: #2563EB;
+  --eco-accent-text: #3B31B8;
+  --eco-periwinkle: #818CF8;
+  --eco-sky: #60A5FA;
+  --eco-border: rgba(79, 70, 229, 0.22);
+  --eco-glass-bg: rgba(255, 255, 255, 0.72);
+  --eco-glass-border: rgba(79, 70, 229, 0.18);
   --eco-glass-shadow:
-    0 24px 60px -18px rgba(109, 94, 245, 0.16),
-    0 10px 28px -12px rgba(28, 27, 51, 0.06);
-  --eco-skeleton-base: rgba(109, 94, 245, 0.08);
-  --eco-skeleton-sheen: rgba(255, 255, 255, 0.72);
-  --eco-scroll-thumb: rgba(109, 94, 245, 0.28);
-  --eco-scroll-track: #F6F7FB;
+    0 22px 54px -18px rgba(79, 70, 229, 0.2),
+    0 8px 24px -10px rgba(59, 130, 246, 0.14);
+  --eco-skeleton-base: rgba(79, 70, 229, 0.1);
+  --eco-skeleton-sheen: rgba(255, 255, 255, 0.85);
+  --eco-scroll-thumb: rgba(79, 70, 229, 0.28);
+  --eco-scroll-track: #F4F6FF;
   scrollbar-color: var(--eco-scroll-thumb) var(--eco-scroll-track);
   accent-color: #6D5EF5;
 }
 
 .dark {
   color-scheme: dark;
-  --eco-bg: #0B0C18;
-  --eco-surface: #14162A;
-  --eco-surface-muted: #1A1D35;
-  --eco-ink: #F1F0FB;
-  --eco-ink-secondary: #A7AAC8;
-  --eco-ink-muted: #7C80A2;
+  --eco-bg: #060711;
+  --eco-bg-soft: #0C0A1E;
+  --eco-surface: #0E122A;
+  --eco-surface-muted: #15193A;
+  --eco-ink: #FFFFFF;
+  --eco-ink-secondary: #B1B8D6;
+  --eco-ink-muted: #7C84AA;
   --eco-accent: #6D5EF5;
-  --eco-accent-text: #C5BFFF;
-  --eco-periwinkle: #9B91FF;
-  --eco-sky: #7DB9FF;
-  --eco-border: rgba(155, 145, 255, 0.18);
-  --eco-glass-bg: rgba(20, 22, 42, 0.78);
-  --eco-glass-border: rgba(155, 145, 255, 0.18);
+  --eco-accent-bright: #8B5CF6;
+  --eco-accent-blue: #4F7CFF;
+  --eco-accent-text: #CCC6FF;
+  --eco-periwinkle: #93C5FD;
+  --eco-sky: #60A5FA;
+  --eco-border: rgba(147, 197, 253, 0.16);
+  --eco-glass-bg: rgba(14, 18, 42, 0.56);
+  --eco-glass-border: rgba(147, 197, 253, 0.16);
   --eco-glass-shadow:
-    0 24px 60px -18px rgba(0, 0, 0, 0.62),
-    0 10px 28px -12px rgba(109, 94, 245, 0.18);
-  --eco-skeleton-base: rgba(155, 145, 255, 0.1);
-  --eco-skeleton-sheen: rgba(155, 145, 255, 0.18);
-  --eco-scroll-thumb: rgba(155, 145, 255, 0.3);
-  --eco-scroll-track: #0B0C18;
+    0 24px 64px -18px rgba(0, 0, 0, 0.72),
+    0 10px 30px -12px rgba(99, 102, 241, 0.26);
+  --eco-skeleton-base: rgba(147, 197, 253, 0.09);
+  --eco-skeleton-sheen: rgba(196, 181, 253, 0.16);
+  --eco-scroll-thumb: rgba(147, 197, 253, 0.26);
+  --eco-scroll-track: #060711;
 }
 
 body {
@@ -90,25 +96,233 @@ h1, h2, h3, .font-display {
   box-shadow: var(--eco-glass-shadow);
 }
 
+/* Luminous base canvas (cool pearl with soft white headline highlight in Light Mode; Dark Mode untouched) */
+.eco-canvas-bg {
+  background-color: #F4F6FF;
+  background-image:
+    radial-gradient(ellipse 68% 42% at 50% 24%, rgba(255, 255, 255, 0.88) 0%, transparent 70%),
+    linear-gradient(180deg, #F4F6FF 0%, #EFF2FF 55%, #EBEFFF 100%);
+}
+
+.dark .eco-canvas-bg {
+  background-color: #060711;
+  background-image: linear-gradient(180deg, #060711 0%, #090B1C 52%, #0E0B26 100%);
+}
+
+/* Fixed, non-interactive blue + purple ambient aurora washes (zero grid lines, zero orange) */
+.eco-aurora-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    /* Upper-left blue aurora sweeping down behind left logo & hero edge */
+    radial-gradient(ellipse 60% 56% at 10% 14%, rgba(59, 130, 246, 0.36) 0%, rgba(96, 165, 250, 0.22) 38%, transparent 74%),
+    /* Right / mid-right purple aurora */
+    radial-gradient(ellipse 58% 58% at 90% 34%, rgba(139, 92, 246, 0.36) 0%, rgba(167, 139, 250, 0.20) 42%, transparent 74%),
+    /* Center / lower-hero indigo-violet glow rising behind RippleHalo / primary CTA */
+    radial-gradient(ellipse 54% 40% at 42% 68%, rgba(79, 70, 229, 0.24) 0%, transparent 68%),
+    radial-gradient(ellipse 56% 42% at 62% 74%, rgba(124, 58, 237, 0.26) 0%, transparent 70%);
+}
+
+.dark .eco-aurora-layer {
+  background-image:
+    /* Upper-left sapphire-blue mist sweeping diagonally */
+    radial-gradient(ellipse 58% 52% at 14% 12%, rgba(59, 130, 246, 0.26) 0%, rgba(37, 99, 235, 0.18) 38%, transparent 72%),
+    /* Mid-right & behind-rings royal violet / amethyst aurora */
+    radial-gradient(ellipse 58% 54% at 84% 38%, rgba(124, 58, 237, 0.28) 0%, rgba(109, 40, 217, 0.16) 44%, transparent 74%),
+    /* Center-bottom unifying indigo bloom */
+    radial-gradient(ellipse 58% 42% at 50% 70%, rgba(99, 102, 241, 0.22) 0%, rgba(124, 58, 237, 0.16) 45%, transparent 74%);
+}
+
+/* Ultra-faint starlight speckle (dark mode only, opacity <= 0.08, zero lines) */
+.eco-starlight {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+}
+
+.dark .eco-starlight {
+  opacity: 0.08;
+  background-image:
+    radial-gradient(1px 1px at 14% 22%, #FFFFFF 100%, transparent),
+    radial-gradient(1px 1px at 32% 11%, #DBEAFE 100%, transparent),
+    radial-gradient(1.2px 1.2px at 48% 28%, #FFFFFF 100%, transparent),
+    radial-gradient(1px 1px at 67% 16%, #EDE9FE 100%, transparent),
+    radial-gradient(1px 1px at 84% 26%, #FFFFFF 100%, transparent),
+    radial-gradient(1px 1px at 22% 46%, #DBEAFE 100%, transparent),
+    radial-gradient(1.2px 1.2px at 78% 49%, #FFFFFF 100%, transparent),
+    radial-gradient(1px 1px at 11% 72%, #FFFFFF 100%, transparent),
+    radial-gradient(1px 1px at 89% 68%, #EDE9FE 100%, transparent),
+    radial-gradient(1px 1px at 54% 84%, #FFFFFF 100%, transparent);
+}
+
+/* Signature blue-to-violet gradient CTA pill */
+.eco-cta-pill {
+  background: linear-gradient(135deg, #4F7CFF 0%, #6D5EF5 52%, #8B5CF6 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 10px 30px -8px rgba(99, 102, 241, 0.48),
+    0 4px 14px -6px rgba(139, 92, 246, 0.34);
+}
+
+.eco-cta-pill:hover:not(:disabled) {
+  background: linear-gradient(135deg, #5E88FF 0%, #6455F2 50%, #7F4FF0 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 14px 36px -8px rgba(99, 102, 241, 0.6),
+    0 6px 18px -6px rgba(139, 92, 246, 0.42);
+}
+
+.dark .eco-cta-pill {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    0 0 28px -4px rgba(129, 140, 248, 0.5),
+    0 12px 32px -10px rgba(0, 0, 0, 0.7);
+}
+
+/* Horizontal blue -> indigo -> purple hairline gradient rims for RippleHalo */
+.eco-halo-ring {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: eco-halo-breathe 7.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.eco-halo-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* Light mode deeper tinted blue -> purple fills + crisp blue-to-violet strokes & white specular rim */
+.eco-halo-ring-4 {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.14) 0%, rgba(255, 255, 255, 0.24) 50%, rgba(139, 92, 246, 0.16) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+.eco-halo-ring-4::before {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.34) 0%, rgba(255, 255, 255, 0.78) 50%, rgba(124, 58, 237, 0.36) 100%);
+}
+
+.eco-halo-ring-3 {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.18) 0%, rgba(255, 255, 255, 0.34) 50%, rgba(139, 92, 246, 0.2) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+.eco-halo-ring-3::before {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.38) 0%, rgba(129, 140, 248, 0.42) 50%, rgba(124, 58, 237, 0.4) 100%);
+}
+
+.eco-halo-ring-2 {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.22) 0%, rgba(255, 255, 255, 0.46) 50%, rgba(124, 58, 237, 0.24) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+.eco-halo-ring-2::before {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.42) 0%, rgba(255, 255, 255, 0.85) 50%, rgba(124, 58, 237, 0.44) 100%);
+}
+
+.eco-halo-ring-1 {
+  background: linear-gradient(90deg, rgba(79, 70, 229, 0.26) 0%, rgba(255, 255, 255, 0.68) 50%, rgba(124, 58, 237, 0.28) 100%);
+  box-shadow:
+    0 16px 42px -14px rgba(79, 70, 229, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.eco-halo-ring-1::before {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.48) 0%, rgba(255, 255, 255, 0.95) 50%, rgba(124, 58, 237, 0.5) 100%);
+}
+
+/* Dark mode deep glassy interior + luminous sapphire-to-violet gradient rims */
+.dark .eco-halo-ring-4 {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.08) 0%, rgba(15, 18, 42, 0.22) 50%, rgba(109, 40, 217, 0.1) 100%);
+  box-shadow: inset 0 1px 0 rgba(191, 219, 254, 0.14);
+}
+.dark .eco-halo-ring-4::before {
+  background: linear-gradient(90deg, rgba(96, 165, 250, 0.24) 0%, rgba(196, 181, 253, 0.18) 50%, rgba(167, 139, 250, 0.26) 100%);
+}
+
+.dark .eco-halo-ring-3 {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.11) 0%, rgba(14, 18, 42, 0.32) 50%, rgba(124, 58, 237, 0.13) 100%);
+  box-shadow: inset 0 1px 0 rgba(191, 219, 254, 0.2);
+}
+.dark .eco-halo-ring-3::before {
+  background: linear-gradient(90deg, rgba(96, 165, 250, 0.28) 0%, rgba(219, 234, 254, 0.26) 50%, rgba(167, 139, 250, 0.3) 100%);
+}
+
+.dark .eco-halo-ring-2 {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.14) 0%, rgba(14, 18, 42, 0.44) 50%, rgba(124, 58, 237, 0.17) 100%);
+  box-shadow: inset 0 1px 0 rgba(219, 234, 254, 0.26);
+}
+.dark .eco-halo-ring-2::before {
+  background: linear-gradient(90deg, rgba(96, 165, 250, 0.34) 0%, rgba(224, 231, 255, 0.32) 50%, rgba(167, 139, 250, 0.36) 100%);
+}
+
+.dark .eco-halo-ring-1 {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.16) 0%, rgba(12, 16, 38, 0.72) 50%, rgba(124, 58, 237, 0.2) 100%);
+  box-shadow:
+    0 18px 46px -14px rgba(0, 0, 0, 0.76),
+    inset 0 1px 0 rgba(224, 242, 254, 0.42);
+}
+.dark .eco-halo-ring-1::before {
+  background: linear-gradient(90deg, rgba(96, 165, 250, 0.44) 0%, rgba(239, 246, 255, 0.56) 50%, rgba(167, 139, 250, 0.46) 100%);
+}
+
+/* Concentric stadium-pill RippleHalo breathing motion */
+@keyframes eco-halo-breathe {
+  0%, 100% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.018);
+  }
+}
+
+@keyframes eco-halo-dot-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translate3d(10px, -2px, 0);
+    opacity: 1;
+  }
+}
+
+.eco-halo-dot {
+  animation: eco-halo-dot-drift 6.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 /* Subtle inline SVG feTurbulence film-grain overlay */
 .eco-grain {
   pointer-events: none;
-  opacity: 0.14;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='ecoNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23ecoNoise)' opacity='0.55'/%3E%3C/svg%3E");
+  opacity: 0.08;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='ecoNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23ecoNoise)' opacity='0.5'/%3E%3C/svg%3E");
   background-repeat: repeat;
 }
 
 .dark .eco-grain {
-  opacity: 0.08;
+  opacity: 0.06;
 }
 
-/* Soft blurred radial mesh blending sky-blue, violet, orchid, and warm coral */
+/* Soft blurred radial mesh blending sky-blue, indigo, violet, and periwinkle (zero orange) */
 .eco-mesh-accent {
   background:
-    radial-gradient(circle at 18% 22%, rgba(125, 185, 255, 0.78), transparent 56%),
-    radial-gradient(circle at 82% 24%, rgba(167, 139, 250, 0.74), transparent 56%),
-    radial-gradient(circle at 70% 80%, rgba(232, 121, 249, 0.5), transparent 58%),
-    radial-gradient(circle at 26% 84%, rgba(251, 146, 60, 0.44), transparent 56%);
+    radial-gradient(circle at 18% 24%, rgba(125, 185, 255, 0.72), transparent 56%),
+    radial-gradient(circle at 80% 24%, rgba(143, 130, 255, 0.76), transparent 56%),
+    radial-gradient(circle at 68% 78%, rgba(109, 94, 245, 0.62), transparent 58%),
+    radial-gradient(circle at 26% 82%, rgba(167, 139, 250, 0.56), transparent 56%);
 }
 
 /* Elastic rubber squash-and-stretch physics for ThemeToggle */
@@ -292,6 +506,8 @@ h1, h2, h3, .font-display {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .eco-halo-ring,
+  .eco-halo-dot,
   .eco-progress-sheen,
   .eco-skeleton::after,
   .eco-handoff-in,

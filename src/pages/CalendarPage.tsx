@@ -470,15 +470,13 @@ export function CalendarPage() {
   };
 
   return (
-    <div className="relative min-h-dvh overflow-x-clip bg-gradient-to-b from-[#F6F7FB] via-[#F2F4FC] to-[#E9EFFD] text-[#1C1B33] dark:from-[#0B0C18] dark:via-[#101225] dark:to-[#131730] dark:text-[#F1F0FB]">
-      <div
-        aria-hidden="true"
-        className="eco-mesh-accent pointer-events-none absolute -top-32 right-[10%] h-[22rem] w-[24rem] rounded-full opacity-22 blur-[105px] dark:opacity-15"
-      />
-      <div aria-hidden="true" className="eco-grain pointer-events-none absolute inset-0" />
+    <div className="eco-canvas-bg relative min-h-dvh overflow-x-clip text-[#0B0E26] dark:text-[#FFFFFF]">
+      <div aria-hidden="true" className="eco-aurora-layer" />
+      <div aria-hidden="true" className="eco-starlight" />
+      <div aria-hidden="true" className="eco-grain pointer-events-none fixed inset-0 z-0" />
 
-      {/* Top Bar */}
-      <header className="relative z-10 border-b border-[#6D5EF5]/10 bg-white/70 backdrop-blur-xl dark:border-[#9B91FF]/14 dark:bg-[#101223]/80">
+      {/* Seamless Translucent Top Bar */}
+      <header className="relative z-10 border-b border-[rgba(79,70,229,0.14)] bg-white/32 backdrop-blur-md dark:border-[rgba(180,190,255,0.12)] dark:bg-[rgba(10,12,26,0.68)]">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3.5 sm:px-8">
           <div className="flex items-center gap-4">
             <EcoLogo size="md" />

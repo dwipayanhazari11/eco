@@ -194,9 +194,12 @@ export function MeetingRoomPage() {
   })();
 
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden bg-[#F6F7FB] text-[#1C1B33] dark:bg-[#0B0C18] dark:text-[#F1F0FB]">
-      {/* Crisp Frosted Top Bar */}
-      <header className="relative z-50 shrink-0 overflow-visible border-b border-indigo-100 bg-white/80 backdrop-blur-xl dark:border-[#9B91FF]/16 dark:bg-[#101223]/84">
+    <div className="eco-canvas-bg relative flex h-dvh flex-col overflow-hidden text-[#0B0E26] dark:text-[#FFFFFF]">
+      <div aria-hidden="true" className="eco-aurora-layer" />
+      <div aria-hidden="true" className="eco-starlight" />
+
+      {/* Seamless Translucent Top Bar */}
+      <header className="relative z-50 shrink-0 overflow-visible border-b border-[rgba(79,70,229,0.14)] bg-white/32 backdrop-blur-md dark:border-[rgba(180,190,255,0.12)] dark:bg-[rgba(10,12,26,0.74)]">
         <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <EcoLogo size="sm" />

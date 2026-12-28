@@ -13,6 +13,7 @@ import { db } from '../lib/firebase';
 import { generateRoomId, parseRoomIdInput } from '../lib/roomUtils';
 import { EcoLogo } from '../components/EcoLogo';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { RippleHalo } from '../components/RippleHalo';
 import { ProgressButton, type ProgressButtonStatus } from '../components/motion';
 
 function formatLiveClock(date: Date): string {
@@ -131,16 +132,14 @@ export function DashboardPage() {
     .join('');
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-gradient-to-b from-[#F6F7FB] via-[#F2F4FC] to-[#E9EFFD] text-[#1C1B33] dark:from-[#0B0C18] dark:via-[#101225] dark:to-[#131730] dark:text-[#F1F0FB]">
-      {/* Subtle ambient glow */}
-      <div
-        aria-hidden="true"
-        className="eco-mesh-accent pointer-events-none absolute -top-32 right-[10%] h-[24rem] w-[26rem] rounded-full opacity-22 blur-[105px] dark:opacity-15"
-      />
-      <div aria-hidden="true" className="eco-grain pointer-events-none absolute inset-0" />
+    <div className="eco-canvas-bg relative flex min-h-dvh flex-col overflow-x-clip text-[#0B0E26] dark:text-[#FFFFFF]">
+      {/* Fixed blue + purple ambient aurora washes & ultra-faint dark starlight (zero grid lines, zero orange) */}
+      <div aria-hidden="true" className="eco-aurora-layer" />
+      <div aria-hidden="true" className="eco-starlight" />
+      <div aria-hidden="true" className="eco-grain pointer-events-none fixed inset-0 z-0" />
 
-      {/* Minimal Top Bar */}
-      <header className="relative z-10 border-b border-[#6D5EF5]/10 bg-white/65 backdrop-blur-xl dark:border-[#9B91FF]/14 dark:bg-[#101223]/78">
+      {/* Seamless Translucent Top Bar */}
+      <header className="relative z-10 border-b border-[rgba(79,70,229,0.14)] bg-white/32 backdrop-blur-md dark:border-[rgba(180,190,255,0.12)] dark:bg-[rgba(10,12,26,0.68)]">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3.5 sm:px-8">
           <EcoLogo size="md" />
 
@@ -212,14 +211,14 @@ export function DashboardPage() {
           <div className="space-y-4">
             <h1
               id="dashboard-hero-heading"
-              className="font-display text-4xl leading-[1.1] font-extrabold tracking-tight text-[#1C1B33] sm:text-5xl dark:text-[#F1F0FB]"
+              className="font-display text-4xl leading-[1.1] font-extrabold tracking-[-0.03em] text-[#0B0E26] sm:text-5xl dark:text-[#FFFFFF]"
             >
               Video calls that{' '}
-              <span className="bg-gradient-to-r from-[#6D5EF5] via-[#7E74FA] to-[#569DF8] bg-clip-text text-transparent dark:from-[#9B91FF] dark:via-[#B2A8FF] dark:to-[#7DB9FF]">
+              <span className="bg-gradient-to-r from-[#2563EB] via-[#6D5EF5] to-[#8B5CF6] bg-clip-text text-transparent dark:from-[#60A5FA] dark:via-[#8F82FF] dark:to-[#C4B5FD]">
                 finish the work.
               </span>
             </h1>
-            <p className="mx-auto max-w-xl text-base leading-relaxed text-[#5C5E78] sm:text-lg dark:text-[#A7AAC8]">
+            <p className="mx-auto max-w-xl text-base leading-relaxed text-[#373E63] sm:text-lg dark:text-[#B1B8D6]">
               Start a meeting room in one click or paste an invite code. ECO captures live
               notes and turns discussions into assigned task sheets automatically.
             </p>
@@ -231,9 +230,9 @@ export function DashboardPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="meeting-title-input"
-                  className="block text-xs font-medium text-[#5C5E78] dark:text-[#A7AAC8]"
+                  className="block text-xs font-medium text-[#373E63] dark:text-[#B1B8D6]"
                 >
-                  Meeting title <span className="text-[#8B8FA8] dark:text-[#7C80A2]">(optional)</span>
+                  Meeting title <span className="text-[#646B8E] dark:text-[#7C84AA]">(optional)</span>
                 </label>
                 <input
                   id="meeting-title-input"
@@ -245,7 +244,7 @@ export function DashboardPage() {
                   }}
                   placeholder="e.g., Weekly Product Sync"
                   maxLength={120}
-                  className="w-full rounded-2xl border border-[#6D5EF5]/18 bg-white/85 px-4 py-2.5 text-sm text-[#1C1B33] placeholder:text-[#8B8FA8] shadow-xs backdrop-blur-md transition focus:border-[#6D5EF5] focus:bg-white dark:border-[#9B91FF]/22 dark:bg-[#13162B]/90 dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2] dark:focus:border-[#9B91FF] dark:focus:bg-[#181B35]"
+                  className="w-full rounded-2xl border border-[rgba(79,70,229,0.22)] bg-white/88 px-4 py-2.5 text-sm text-[#0B0E26] placeholder:text-[#646B8E] shadow-[0_6px_20px_-10px_rgba(79,70,229,0.18)] backdrop-blur-md transition focus:border-[#4F46E5] focus:bg-white dark:border-[#9B91FF]/22 dark:bg-[#13162B]/90 dark:text-[#FFFFFF] dark:placeholder:text-[#7C84AA] dark:focus:border-[#9B91FF] dark:focus:bg-[#181B35]"
                 />
               </div>
 
@@ -263,19 +262,23 @@ export function DashboardPage() {
               )}
 
               <div className="flex justify-center pt-1">
-                <ProgressButton
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  status={createStatus}
-                  idleLabel="New meeting"
-                  loadingLabel="Creating room…"
-                  successLabel="Room ready!"
-                  errorLabel="Try again"
-                  idleIcon={<Video className="h-4 w-4" aria-hidden="true" />}
-                  successDurationMs={1200}
-                  className="w-full sm:w-auto sm:min-w-48"
-                />
+                <RippleHalo variant="subtle">
+                  <ProgressButton
+                    type="submit"
+                    variant="primary"
+                    size="lg"
+                    status={createStatus}
+                    idleLabel="New meeting"
+                    loadingLabel="Creating room…"
+                    successLabel="Room ready!"
+                    errorLabel="Try again"
+                    idleIcon={<Video className="h-4 w-4" aria-hidden="true" />}
+                    successDurationMs={1200}
+                    className={`w-full sm:w-auto sm:min-w-48 ${
+                      createStatus === 'idle' ? 'eco-cta-pill' : ''
+                    }`}
+                  />
+                </RippleHalo>
               </div>
             </form>
 
@@ -306,7 +309,7 @@ export function DashboardPage() {
                     aria-invalid={joinError ? 'true' : undefined}
                     aria-describedby={joinError ? 'join-room-error' : undefined}
                     placeholder="Enter a code or link"
-                    className="w-full rounded-full border border-[#6D5EF5]/18 bg-white/85 py-3 pr-4 pl-10 text-sm text-[#1C1B33] placeholder:text-[#8B8FA8] shadow-xs backdrop-blur-md transition focus:border-[#6D5EF5] focus:bg-white dark:border-[#9B91FF]/22 dark:bg-[#13162B]/90 dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2] dark:focus:border-[#9B91FF] dark:focus:bg-[#181B35]"
+                    className="w-full rounded-full border border-[rgba(79,70,229,0.22)] bg-white/88 py-3 pr-4 pl-10 text-sm text-[#0B0E26] placeholder:text-[#646B8E] shadow-[0_6px_20px_-10px_rgba(79,70,229,0.18)] backdrop-blur-md transition focus:border-[#4F46E5] focus:bg-white dark:border-[#9B91FF]/22 dark:bg-[#13162B]/90 dark:text-[#FFFFFF] dark:placeholder:text-[#7C84AA] dark:focus:border-[#9B91FF] dark:focus:bg-[#181B35]"
                   />
                 </div>
                 <ProgressButton

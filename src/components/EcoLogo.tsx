@@ -28,13 +28,11 @@ export function EcoLogo({
 }: EcoLogoProps) {
   const heightClass = showIcon ? SIZE_CLASSES[size].lockup : SIZE_CLASSES[size].wordmark;
   const viewBox = showIcon ? '6 9 285 88' : '111 25 180 62';
-  const strokeColorClass = monochrome
-    ? 'stroke-current'
-    : 'stroke-[#211c19] dark:stroke-[#faf7ef]';
+  const themeColorClass = monochrome ? '' : 'text-[#2563EB] dark:text-[#FFFFFF]';
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center transition-opacity duration-200 hover:opacity-80 motion-reduce:transition-none ${className}`}
+      className={`inline-flex shrink-0 items-center transition-opacity duration-200 hover:opacity-80 motion-reduce:transition-none ${themeColorClass} ${className}`}
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -45,7 +43,7 @@ export function EcoLogo({
         className={`block ${heightClass}`}
       >
         <g
-          className={strokeColorClass}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
