@@ -1,20 +1,73 @@
 interface EcoLogoProps {
   size?: 'sm' | 'md' | 'lg';
+  showIcon?: boolean;
+  monochrome?: boolean;
   className?: string;
 }
 
 const SIZE_CLASSES = {
-  sm: 'text-[1.05rem]',
-  md: 'text-[1.35rem]',
-  lg: 'text-[1.65rem]',
+  sm: {
+    lockup: 'h-6 w-auto',
+    wordmark: 'h-[18px] w-auto',
+  },
+  md: {
+    lockup: 'h-8 w-auto',
+    wordmark: 'h-[22px] w-auto',
+  },
+  lg: {
+    lockup: 'h-10 w-auto',
+    wordmark: 'h-7 w-auto',
+  },
 } as const;
 
-export function EcoLogo({ size = 'md', className = '' }: EcoLogoProps) {
+export function EcoLogo({
+  size = 'md',
+  showIcon = true,
+  monochrome = false,
+  className = '',
+}: EcoLogoProps) {
+  const heightClass = showIcon ? SIZE_CLASSES[size].lockup : SIZE_CLASSES[size].wordmark;
+  const viewBox = showIcon ? '6 9 285 88' : '111 25 180 62';
+  const strokeColorClass = monochrome
+    ? 'stroke-current'
+    : 'stroke-[#211c19] dark:stroke-[#faf7ef]';
+
   return (
     <span
-      className={`font-display inline-flex shrink-0 items-center leading-none font-extrabold tracking-[-0.04em] text-[#1C1B33] select-none dark:text-[#F1F0FB] ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex shrink-0 items-center transition-opacity duration-200 hover:opacity-80 motion-reduce:transition-none ${className}`}
     >
-      ECO
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox={viewBox}
+        fill="none"
+        role="img"
+        aria-label="eco"
+        className={`block ${heightClass}`}
+      >
+        <g
+          className={strokeColorClass}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          {showIcon && (
+            <g>
+              <path
+                d="M49 14C27 14 11 29 11 49c0 12 5 21 13 27l-4 16 18-9c4 2 8 2 12 2 22 0 38-15 38-36S71 14 49 14Z"
+                strokeWidth="8"
+              />
+              <path
+                d="M29 49h5l6-10 9 21 9-21 6 10h6"
+                strokeWidth="5"
+              />
+            </g>
+          )}
+          <g strokeWidth="10">
+            <path d="M119 55h44c0-14-9-24-22-24-14 0-24 11-24 25s11 25 25 25c8 0 15-3 20-8" />
+            <path d="M219 37c-5-4-10-6-17-6-14 0-25 11-25 25s11 25 25 25c7 0 12-2 17-6" />
+            <path d="M285 56c0 14-11 25-25 25s-25-11-25-25 11-25 25-25 25 11 25 25Z" />
+          </g>
+        </g>
+      </svg>
     </span>
   );
 }
