@@ -12,6 +12,9 @@
   "author": "",
   "license": "ISC",
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "dependencies": {
     "@zegocloud/zego-uikit-prebuilt": "^2.18.5",
     "firebase": "^13.5.1",
@@ -32,5 +35,8 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.4"
+  },
+  "overrides": {
+    "jose": "^5.10.0"
   }
 }
