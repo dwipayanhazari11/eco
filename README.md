@@ -29,11 +29,10 @@
 ---
 
 ## Demo Video
-<!-- Drop your recorded demo .mp4 video right below this comment in GitHub's web editor -->
 
 
+https://github.com/user-attachments/assets/b85b3c52-694c-4023-9f48-7219faf52a9f
 
-_Walkthrough demo recording placeholder — upload an `.mp4` directly here on GitHub._
 
 ---
 
