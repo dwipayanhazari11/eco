@@ -4,7 +4,7 @@ import {
   HttpError,
   isMeetingAuthorized,
   verifyFirebaseIdToken,
-} from './_lib/firebaseServer';
+} from './_lib/firebaseServer.js';
 import {
   createGmailTransporter,
   escapeHtml,
@@ -13,13 +13,13 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from './_lib/mailer';
+} from './_lib/mailer.js';
 import type {
   EmailDeliveryRecord,
   MeetingDocument,
   MeetingParticipant,
   MeetingTask,
-} from '../src/types/meeting';
+} from '../src/types/meeting.js';
 
 interface RecipientTarget {
   email: string;

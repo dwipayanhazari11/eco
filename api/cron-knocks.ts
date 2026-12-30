@@ -1,4 +1,4 @@
-import { getAdminFirestore, handleApiError } from './_lib/firebaseServer';
+import { getAdminFirestore, handleApiError } from './_lib/firebaseServer.js';
 import {
   createGmailTransporter,
   escapeHtml,
@@ -6,12 +6,12 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from './_lib/mailer';
+} from './_lib/mailer.js';
 import type {
   KnockDeliveryRecord,
   MeetingDocument,
   MeetingTask,
-} from '../src/types/meeting';
+} from '../src/types/meeting.js';
 
 function extractSecretFromRequest(req: ApiRequest): {
   authHeader: string;

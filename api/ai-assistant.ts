@@ -4,19 +4,19 @@ import {
   HttpError,
   isMeetingAuthorized,
   verifyFirebaseIdToken,
-} from './_lib/firebaseServer';
+} from './_lib/firebaseServer.js';
 import {
   readJsonBody,
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from './_lib/mailer';
+} from './_lib/mailer.js';
 import type {
   MeetingDocument,
   MeetingNote,
   MeetingParticipant,
   MeetingTask,
-} from '../src/types/meeting';
+} from '../src/types/meeting.js';
 
 const GEMINI_FALLBACK_MODELS = [
   'gemini-3.5-flash-lite',

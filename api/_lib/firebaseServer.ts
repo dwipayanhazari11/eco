@@ -1,9 +1,9 @@
 import { cert, getApp, getApps, initializeApp, type App, type ServiceAccount } from 'firebase-admin/app';
 import { getAuth, type Auth, type DecodedIdToken } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
-import type { ApiRequest, ApiResponse } from './mailer';
-import { sendJson } from './mailer';
-import type { MeetingDocument, MeetingParticipant } from '../../src/types/meeting';
+import type { ApiRequest, ApiResponse } from './mailer.js';
+import { sendJson } from './mailer.js';
+import type { MeetingDocument, MeetingParticipant } from '../../src/types/meeting.js';
 
 export class HttpError extends Error {
   readonly statusCode: number;
