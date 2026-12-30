@@ -16,7 +16,7 @@
 
 <br />
 
-[Demo](#demo-video) · [Screenshots](#screenshots) · [Architecture](#behind-the-scenes--system-architecture) · [Folder Structure](#project-folder-structure) · [Local Setup](#local-setup--vercel-deployment) · [Security](#security-highlights)
+ · [Screenshots](#screenshots) · [Architecture](#behind-the-scenes--system-architecture) · [Folder Structure](#project-folder-structure) · [Local Setup](#local-setup--vercel-deployment) · [Security](#security-highlights)
 
 </div>
 
