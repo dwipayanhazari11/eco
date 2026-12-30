@@ -13,11 +13,11 @@
 ![Gemini API](https://img.shields.io/badge/Gemini_API-Flash_Lite-1D4ED8?style=flat-square&logo=googlegemini&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-Serverless_API-0F172A?style=flat-square&logo=vercel&logoColor=white)
 ![Nodemailer](https://img.shields.io/badge/Nodemailer-Gmail_SMTP-2563EB?style=flat-square)
-[![Live Demo](https://img.shields.io/badge/Live_Demo-eco--nine--lac.vercel.app-2563EB?style=flat-square&logo=vercel&logoColor=white)](https://eco-nine-lac.vercel.app)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-eco--meet.vercel.app-2563EB?style=flat-square&logo=vercel&logoColor=white)](https://eco-meet.vercel.app)
 
 <br />
 
-**[Live Demo](https://eco-nine-lac.vercel.app)** · [Screenshots](#screenshots) · [Architecture](#behind-the-scenes--system-architecture) · [Folder Structure](#project-folder-structure) · [Local Setup](#local-setup--vercel-deployment) · [Security](#security-highlights)
+**[Live Demo](https://eco-meet.vercel.app)** · [Screenshots](#screenshots) · [Architecture](#behind-the-scenes--system-architecture) · [Folder Structure](#project-folder-structure) · [Local Setup](#local-setup--vercel-deployment) · [Security](#security-highlights)
 
 </div>
 
