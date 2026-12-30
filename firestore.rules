@@ -20,6 +20,13 @@ rules_version = '2';
 //   - liveNotes: list (required, empty [] on create, <= 500 entries)
 //       * Note map: { id, author, authorUid, text, source, createdAt }
 //   - tasks: list (required, empty [] on create, <= 200 entries)
+//       * Task map: { id, memberName, memberEmail, dueWork, deadline, status,
+//           knock48hSent, knock24hSent } plus optional completion fields:
+//           - completed: bool (optional; true / false)
+//           - completedAt: timestamp | null (optional; client Timestamp.now() or null)
+//           - completedBy: string | null (optional; user.email || displayName || uid, or null)
+//         Note: Hosts may add/edit/remove tasks; invited attendees (`invitedEmails`)
+//         may update only `['tasks']` preserving list length (for "Mark as Done").
 //   - summary: string (required, '' on create, <= 20000 chars)
 //
 // Optional Scheduled Fields (immutable after create; client updates blocked):
@@ -77,6 +84,18 @@ service cloud.firestore {
     // Check whether the caller is the original host of an existing meeting.
     function isMeetingHost(existingData) {
       return isAuthenticated() && existingData.hostUid == request.auth.uid;
+    }
+
+    // Check whether the caller's Auth email is listed in an existing meeting's invitedEmails.
+    // Note: `participants` stores profile maps `{ uid, name, email, photoURL }` rather than
+    // plain UIDs and allows self-join by any authenticated user with a roomId, so invitee
+    // task-completion permissions are scoped strictly to host-defined `invitedEmails`
+    // (matching `allow list` visibility on `/calendar`).
+    function isMeetingInvitee(existingData) {
+      return hasAuthEmail() &&
+        'invitedEmails' in existingData &&
+        existingData.invitedEmails is list &&
+        request.auth.token.email.lower() in existingData.invitedEmails;
     }
 
     // Check that the parent meetings/{roomId} document exists (blocks orphaned subcollections).
@@ -315,6 +334,21 @@ service cloud.firestore {
         isValidLiveNoteEntry(newList[oldList.size()]);
     }
 
+    // Validate non-host invitee task-completion update (`tasks` array length preserved).
+    // Note on CEL/schema tradeoff: Because `tasks` is an array on `meetings/{roomId}` rather
+    // than a subcollection, CEL cannot loop over dynamic list items to lock individual
+    // task fields or match per-task assignees. Enforcing `isMeetingInvitee(resource.data)`,
+    // `affectedKeys().hasOnly(['tasks'])`, and exact array length preservation prevents
+    // uninvited edits, task add/delete/wipe, and mutation of any other meeting fields.
+    function isValidInviteeTaskUpdate() {
+      return 'tasks' in resource.data &&
+        'tasks' in request.resource.data &&
+        resource.data.tasks is list &&
+        request.resource.data.tasks is list &&
+        request.resource.data.tasks.size() <= 200 &&
+        request.resource.data.tasks.size() == resource.data.tasks.size();
+    }
+
     // Validate post-update document integrity for all client updates (host and non-host).
     function isValidMeetingUpdate() {
       let data = request.resource.data;
@@ -382,6 +416,12 @@ service cloud.firestore {
           (
             isMeetingHost(resource.data) &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(hostEditableMeetingFields())
+          ) ||
+          (
+            // Allow invited attendees on /calendar to toggle task completion while locking all other fields and list size.
+            isMeetingInvitee(resource.data) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tasks']) &&
+            isValidInviteeTaskUpdate()
           ) ||
           (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participants']) &&

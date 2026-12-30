@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { arrayUnion, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { Timestamp, arrayUnion, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import {
   AlertCircle,
   Check,
@@ -95,19 +95,25 @@ function formatConciseBullet(rawPhrase: string): string {
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
-function TaskStatusBadge({ status }: { status?: string }) {
-  const normalized = (status ?? 'pending').toLowerCase();
-  if (normalized === 'completed' || normalized === 'done') {
+function TaskStatusBadge({
+  status,
+  completed,
+}: {
+  status?: string;
+  completed?: boolean;
+}) {
+  const normalized = (status ?? 'pending').trim().toLowerCase();
+  if (completed === true || normalized === 'completed' || normalized === 'done') {
     return (
       <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:border-emerald-400/28 dark:bg-emerald-500/15 dark:text-emerald-200">
         <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-        <span className="capitalize">{status}</span>
+        <span className="capitalize">{normalized === 'done' ? 'done' : 'completed'}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-[#6D5EF5]/20 bg-[#6D5EF5]/10 px-2 py-0.5 text-[10px] font-semibold text-[#4638CA] dark:border-[#9B91FF]/28 dark:bg-[#6D5EF5]/20 dark:text-[#C5BFFF]">
-      <Clock className="h-3 w-3 text-[#6D5EF5] dark:text-[#A9A0FF]" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1 rounded-full border border-[#2563EB]/20 bg-[#2563EB]/10 px-2 py-0.5 text-[10px] font-semibold text-[#1D4ED8] dark:border-[#9B91FF]/28 dark:bg-[#6D5EF5]/20 dark:text-[#C5BFFF]">
+      <Clock className="h-3 w-3 text-[#2563EB] dark:text-[#A9A0FF]" aria-hidden="true" />
       <span className="capitalize">{status || 'pending'}</span>
     </span>
   );
@@ -608,6 +614,9 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
       const updatedTasks = tasks.map((task, idx) => {
         const currentId = task.id || String(idx);
         if (currentId !== targetId) return task;
+        const nextStatus = taskDraft.status || 'pending';
+        const isDone =
+          nextStatus.toLowerCase() === 'completed' || nextStatus.toLowerCase() === 'done';
         return {
           ...task,
           id: task.id || targetId,
@@ -615,7 +624,12 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
           memberEmail: taskDraft.memberEmail.trim(),
           dueWork: taskDraft.dueWork.trim() || 'Untitled task',
           deadline: taskDraft.deadline.trim(),
-          status: taskDraft.status || 'pending',
+          status: nextStatus,
+          completed: isDone,
+          completedAt: isDone ? (task.completedAt ?? Timestamp.now()) : null,
+          completedBy: isDone
+            ? (task.completedBy ?? (currentUser.email || currentUser.displayName || currentUser.uid))
+            : null,
           knock48hSent: Boolean(task.knock48hSent),
           knock24hSent: Boolean(task.knock24hSent),
         };
@@ -671,19 +685,19 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
   return (
     <aside
       aria-label="ECO AI Assistant"
-      className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-indigo-100/80 bg-white/85 text-[#1C1B33] shadow-[0_8px_32px_rgba(109,94,245,0.08)] backdrop-blur-xl dark:border-[#9B91FF]/18 dark:bg-[#13162A]/88 dark:text-[#F1F0FB] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45)]"
+      className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-blue-100/80 bg-white/85 text-[#1D4ED8] shadow-[0_8px_32px_rgba(37,99,235,0.08)] backdrop-blur-xl dark:border-[#9B91FF]/18 dark:bg-[#13162A]/88 dark:text-[#F1F0FB] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45)]"
     >
       {/* Assistant Header */}
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-indigo-100/80 bg-white/60 px-4 py-3 dark:border-[#9B91FF]/14 dark:bg-[#171A32]/75">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-blue-100/80 bg-white/60 px-4 py-3 dark:border-[#9B91FF]/14 dark:bg-[#171A32]/75">
         <div className="flex items-center gap-2.5">
-          <div className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border border-[#6D5EF5]/20 bg-[#F4F3FF] text-[#6D5EF5] dark:border-[#9B91FF]/28 dark:bg-[#6D5EF5]/20 dark:text-[#C5BFFF]">
+          <div className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border border-[#2563EB]/20 bg-[#EFF6FF] text-[#1D4ED8] dark:border-[#9B91FF]/28 dark:bg-[#6D5EF5]/20 dark:text-[#C5BFFF]">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-display text-sm font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
+            <h2 className="font-display text-sm font-bold text-[#1D4ED8] dark:text-[#F1F0FB]">
               ECO AI Assistant
             </h2>
-            <p className="text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
+            <p className="text-[11px] text-[#2563EB] dark:text-[#A7AAC8]">
               Synced live with room memory
             </p>
           </div>
@@ -693,7 +707,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
           className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold capitalize ${
             meeting.status === 'completed'
               ? 'border-emerald-600/20 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/28 dark:bg-emerald-500/15 dark:text-emerald-200'
-              : 'border-[#6D5EF5]/25 bg-[#6D5EF5]/10 text-[#5344DE] dark:border-[#9B91FF]/28 dark:bg-[#6D5EF5]/20 dark:text-[#C5BFFF]'
+              : 'border-[#2563EB]/25 bg-[#2563EB]/10 text-[#2563EB] dark:border-[#9B91FF]/28 dark:bg-[#6D5EF5]/20 dark:text-[#C5BFFF]'
           }`}
         >
           {meeting.status || 'live'}
@@ -701,11 +715,11 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
       </div>
 
       {/* Segmented Pill Tab Switcher */}
-      <div className="shrink-0 border-b border-indigo-100/80 bg-[#F8F9FE] px-3 py-2 dark:border-[#9B91FF]/14 dark:bg-[#0F1121]">
+      <div className="shrink-0 border-b border-blue-100/80 bg-[#F8FBFF] px-3 py-2 dark:border-[#9B91FF]/14 dark:bg-[#0F1121]">
         <div
           role="tablist"
           aria-label="ECO Assistant sections"
-          className="grid grid-cols-2 gap-1 rounded-xl border border-indigo-100/80 bg-[#EEF0FA] p-1 dark:border-[#9B91FF]/16 dark:bg-[#191C34]"
+          className="grid grid-cols-2 gap-1 rounded-xl border border-blue-100/80 bg-[#EFF6FF] p-1 dark:border-[#9B91FF]/16 dark:bg-[#191C34]"
         >
           <button
             id="tab-live-notes"
@@ -718,8 +732,8 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
             onKeyDown={(e) => handleTabKeyDown(e, 'notes')}
             className={`relative flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
               activeTab === 'notes'
-                ? 'text-[#1C1B33] dark:text-[#F1F0FB]'
-                : 'text-[#5C5E78] hover:text-[#1C1B33] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]'
+                ? 'text-[#1D4ED8] dark:text-[#F1F0FB]'
+                : 'text-[#2563EB]/75 hover:text-[#1D4ED8] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]'
             }`}
           >
             {activeTab === 'notes' && (
@@ -730,13 +744,13 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                     ? { duration: 0 }
                     : { type: 'spring', stiffness: 460, damping: 34 }
                 }
-                className="absolute inset-0 rounded-lg border border-indigo-100/80 bg-white shadow-xs dark:border-[#9B91FF]/24 dark:bg-[#252949]"
+                className="absolute inset-0 rounded-lg border border-blue-100/80 bg-white shadow-xs dark:border-[#9B91FF]/24 dark:bg-[#252949]"
               />
             )}
             <span className="relative z-10 inline-flex items-center gap-1.5">
-              <NotebookPen className="h-3.5 w-3.5 text-[#6D5EF5] dark:text-[#A9A0FF]" aria-hidden="true" />
+              <NotebookPen className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#A9A0FF]" aria-hidden="true" />
               <span>Live Notes</span>
-              <span className="rounded-full bg-[#F3F4FC] px-1.5 py-0.5 text-[10px] font-semibold text-[#5C5E78] tabular-nums dark:bg-[#14162A] dark:text-[#C5BFFF]">
+              <span className="rounded-full bg-[#EFF6FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#2563EB] tabular-nums dark:bg-[#14162A] dark:text-[#C5BFFF]">
                 {notes.length}
               </span>
             </span>
@@ -753,8 +767,8 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
             onKeyDown={(e) => handleTabKeyDown(e, 'tasks')}
             className={`relative flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
               activeTab === 'tasks'
-                ? 'text-[#1C1B33] dark:text-[#F1F0FB]'
-                : 'text-[#5C5E78] hover:text-[#1C1B33] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]'
+                ? 'text-[#1D4ED8] dark:text-[#F1F0FB]'
+                : 'text-[#2563EB]/75 hover:text-[#1D4ED8] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]'
             }`}
           >
             {activeTab === 'tasks' && (
@@ -765,13 +779,13 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                     ? { duration: 0 }
                     : { type: 'spring', stiffness: 460, damping: 34 }
                 }
-                className="absolute inset-0 rounded-lg border border-indigo-100/80 bg-white shadow-xs dark:border-[#9B91FF]/24 dark:bg-[#252949]"
+                className="absolute inset-0 rounded-lg border border-blue-100/80 bg-white shadow-xs dark:border-[#9B91FF]/24 dark:bg-[#252949]"
               />
             )}
             <span className="relative z-10 inline-flex items-center gap-1.5">
-              <FileSpreadsheet className="h-3.5 w-3.5 text-[#6D5EF5] dark:text-[#A9A0FF]" aria-hidden="true" />
+              <FileSpreadsheet className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#A9A0FF]" aria-hidden="true" />
               <span>Action Items</span>
-              <span className="rounded-full bg-[#F3F4FC] px-1.5 py-0.5 text-[10px] font-semibold text-[#5C5E78] tabular-nums dark:bg-[#14162A] dark:text-[#C5BFFF]">
+              <span className="rounded-full bg-[#EFF6FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#2563EB] tabular-nums dark:bg-[#14162A] dark:text-[#C5BFFF]">
                 {tasks.length}
               </span>
             </span>
@@ -789,15 +803,15 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
             className="flex h-full min-h-0 flex-col"
           >
             {/* Start AI Listening Pill */}
-            <div className="shrink-0 border-b border-indigo-100/80 bg-white/60 px-4 py-3 dark:border-[#9B91FF]/14 dark:bg-[#171A32]/65">
+            <div className="shrink-0 border-b border-blue-100/80 bg-white/60 px-4 py-3 dark:border-[#9B91FF]/14 dark:bg-[#171A32]/65">
               <button
                 type="button"
                 onClick={toggleSpeechCapture}
                 disabled={!speechSupported}
                 className={`relative flex min-h-10 w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full border px-4 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                   listening
-                    ? 'border-[#6D5EF5]/35 bg-[#F4F3FF] text-[#4638CA] shadow-[0_6px_20px_-6px_rgba(109,94,245,0.35)] dark:border-[#9B91FF]/45 dark:bg-[#262152] dark:text-[#E2DDFF]'
-                    : 'border-indigo-200/80 bg-white text-[#1C1B33] shadow-xs hover:border-[#6D5EF5]/40 hover:bg-[#FAF9FF] dark:border-[#9B91FF]/24 dark:bg-[#1B1F3A] dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45 dark:hover:bg-[#232748]'
+                    ? 'border-[#2563EB]/35 bg-[#EFF6FF] text-[#1D4ED8] shadow-[0_6px_20px_-6px_rgba(37,99,235,0.28)] dark:border-[#9B91FF]/45 dark:bg-[#262152] dark:text-[#E2DDFF]'
+                    : 'border-blue-200/80 bg-white text-[#1D4ED8] shadow-xs hover:border-[#2563EB]/40 hover:bg-[#F8FBFF] dark:border-[#9B91FF]/24 dark:bg-[#1B1F3A] dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45 dark:hover:bg-[#232748]'
                 }`}
               >
                 {listening && (
@@ -810,21 +824,21 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                   <span className="relative z-10 inline-flex items-center gap-2">
                     <span className="relative flex h-3.5 w-3.5 items-center justify-center">
                       {!prefersReducedMotion && (
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#6D5EF5]/50" />
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2563EB]/50" />
                       )}
-                      <Mic className="relative h-3.5 w-3.5 text-[#6D5EF5] dark:text-[#C5BFFF]" aria-hidden="true" />
+                      <Mic className="relative h-3.5 w-3.5 text-[#2563EB] dark:text-[#C5BFFF]" aria-hidden="true" />
                     </span>
                     <span>Listening...</span>
                   </span>
                 ) : (
                   <span className="relative z-10 inline-flex items-center gap-2">
-                    <MicOff className="h-3.5 w-3.5 text-[#6D5EF5] dark:text-[#A9A0FF]" aria-hidden="true" />
+                    <MicOff className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#A9A0FF]" aria-hidden="true" />
                     <span>Start AI Listening</span>
                   </span>
                 )}
               </button>
               {!speechSupported && (
-                <p className="mt-1.5 text-center text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
+                <p className="mt-1.5 text-center text-[11px] text-[#2563EB] dark:text-[#A7AAC8]">
                   Speech recognition is unavailable in this browser. Use manual notes below.
                 </p>
               )}
@@ -845,8 +859,8 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
               )}
 
               {interimTranscript && (
-                <div className="rounded-xl border border-[#6D5EF5]/25 bg-[#F4F3FF] px-3.5 py-2.5 text-xs text-[#1C1B33] dark:border-[#9B91FF]/30 dark:bg-[#232049] dark:text-[#F1F0FB]">
-                  <span className="font-semibold text-[#6D5EF5] dark:text-[#B5ACFF]">
+                <div className="rounded-xl border border-[#2563EB]/25 bg-[#EFF6FF] px-3.5 py-2.5 text-xs text-[#2563EB] dark:border-[#9B91FF]/30 dark:bg-[#232049] dark:text-[#F1F0FB]">
+                  <span className="font-semibold text-[#1D4ED8] dark:text-[#B5ACFF]">
                     {speakerName} (live):{' '}
                   </span>
                   {interimTranscript}
@@ -854,16 +868,16 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
               )}
 
               {notes.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-indigo-200/80 bg-[#F8F9FE] p-6 text-center dark:border-[#9B91FF]/22 dark:bg-[#0F1121]/80">
+                <div className="rounded-2xl border border-dashed border-blue-200/80 bg-[#F8FBFF] p-6 text-center dark:border-[#9B91FF]/22 dark:bg-[#0F1121]/80">
                   <NotebookPen
-                    className="mx-auto mb-2 h-6 w-6 text-[#8B8FA8] dark:text-[#7C80A2]"
+                    className="mx-auto mb-2 h-6 w-6 text-[#6482AD] dark:text-[#7C80A2]"
                     aria-hidden="true"
                   />
-                  <p className="font-display text-xs font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
+                  <p className="font-display text-xs font-semibold text-[#1D4ED8] dark:text-[#F1F0FB]">
                     No live notes yet
                   </p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[#5C5E78] dark:text-[#A7AAC8]">
-                    Click <strong className="text-[#1C1B33] dark:text-[#F1F0FB]">Start AI Listening</strong> or add a
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#2563EB] dark:text-[#A7AAC8]">
+                    Click <strong className="text-[#1D4ED8] dark:text-[#F1F0FB]">Start AI Listening</strong> or add a
                     note manually below.
                   </p>
                 </div>
@@ -875,23 +889,23 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                     return (
                       <li
                         key={noteObj.id ?? idx}
-                        className="flex items-start gap-2.5 rounded-xl border border-indigo-100/80 bg-white px-3.5 py-2.5 shadow-[0_2px_10px_rgba(28,27,51,0.03)] dark:border-[#9B91FF]/16 dark:bg-[#191C34]"
+                        className="flex items-start gap-2.5 rounded-xl border border-blue-100/80 bg-white px-3.5 py-2.5 shadow-[0_2px_10px_rgba(30,58,138,0.04)] dark:border-[#9B91FF]/16 dark:bg-[#191C34]"
                       >
                         <span
                           aria-hidden="true"
-                          className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#6D5EF5] dark:bg-[#9B91FF]"
+                          className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#2563EB] dark:bg-[#9B91FF]"
                         />
                         <div className="min-w-0 flex-1 space-y-1">
-                          <p className="text-xs leading-relaxed text-[#1C1B33] dark:text-[#F1F0FB]">
+                          <p className="text-xs leading-relaxed text-[#1D4ED8] dark:text-[#F1F0FB]">
                             {noteObj.author && (
-                              <span className="font-semibold text-[#5344DE] dark:text-[#B5ACFF]">
+                              <span className="font-semibold text-[#1D4ED8] dark:text-[#B5ACFF]">
                                 {noteObj.author}:{' '}
                               </span>
                             )}
                             {noteObj.text}
                           </p>
                           {noteObj.source && (
-                            <p className="text-[10px] capitalize text-[#8B8FA8] dark:text-[#7C80A2]">
+                            <p className="text-[10px] capitalize text-[#6482AD] dark:text-[#7C80A2]">
                               {noteObj.source === 'speech' ? 'AI speech capture' : noteObj.source}
                             </p>
                           )}
@@ -907,11 +921,11 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
             {/* Compact Manual Note Fallback Input */}
             <form
               onSubmit={handleAddManualNote}
-              className="shrink-0 space-y-1.5 border-t border-indigo-100/80 bg-[#F8F9FE] p-3.5 dark:border-[#9B91FF]/14 dark:bg-[#0F1121]"
+              className="shrink-0 space-y-1.5 border-t border-blue-100/80 bg-[#F8FBFF] p-3.5 dark:border-[#9B91FF]/14 dark:bg-[#0F1121]"
             >
               <label
                 htmlFor="manual-note-input"
-                className="block text-[11px] font-semibold text-[#5C5E78] dark:text-[#A7AAC8]"
+                className="block text-[11px] font-semibold text-[#2563EB] dark:text-[#A7AAC8]"
               >
                 Add Manual Note
               </label>
@@ -930,12 +944,12 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                   onChange={(e) => setManualNote(e.target.value)}
                   placeholder="Type a key point or decision…"
                   maxLength={500}
-                  className="min-w-0 flex-1 rounded-full border border-indigo-200/80 bg-white px-3.5 py-2 text-xs text-[#1C1B33] placeholder:text-[#8B8FA8] focus:border-[#6D5EF5] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2] dark:focus:border-[#9B91FF]"
+                  className="min-w-0 flex-1 rounded-full border border-blue-200/80 bg-white px-3.5 py-2 text-xs text-[#1D4ED8] placeholder:text-[#6482AD] focus:border-[#2563EB] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2] dark:focus:border-[#9B91FF]"
                 />
                 <button
                   type="submit"
                   disabled={isAddingNote || !manualNote.trim()}
-                  className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#6D5EF5] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#5E4EE6] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white eco-text-on-solid shadow-xs transition hover:bg-[#1D4ED8] dark:bg-[#6D5EF5] dark:hover:bg-[#5E4EE6] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isAddingNote ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1000,9 +1014,9 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                     type="button"
                     onClick={() => setShowAddTaskForm((prev) => !prev)}
                     aria-expanded={showAddTaskForm}
-                    className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-indigo-200/80 bg-white px-3 py-1 text-xs font-semibold text-[#1C1B33] shadow-xs transition hover:border-[#6D5EF5]/40 hover:bg-[#FAF9FF] dark:border-[#9B91FF]/24 dark:bg-[#1B1F3A] dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45 dark:hover:bg-[#232748]"
+                    className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-blue-200/80 bg-white px-3 py-1 text-xs font-semibold text-[#1D4ED8] shadow-xs transition hover:border-[#2563EB]/40 hover:bg-[#F8FBFF] dark:border-[#9B91FF]/24 dark:bg-[#1B1F3A] dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45 dark:hover:bg-[#232748]"
                   >
-                    <Plus className="h-3.5 w-3.5 text-[#6D5EF5] dark:text-[#A9A0FF]" aria-hidden="true" />
+                    <Plus className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#A9A0FF]" aria-hidden="true" />
                     <span>+ Add Task</span>
                   </button>
 
@@ -1017,7 +1031,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                       type="button"
                       onClick={() => void handleSendTaskSheetEmails()}
                       disabled={isSendingEmail}
-                      className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#6D5EF5]/25 bg-[#6D5EF5]/10 px-3 py-1 text-xs font-semibold text-[#4638CA] transition hover:bg-[#6D5EF5]/18 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#9B91FF]/30 dark:bg-[#6D5EF5]/20 dark:text-[#D5D0FF] dark:hover:bg-[#6D5EF5]/30"
+                      className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#2563EB]/25 bg-[#2563EB]/10 px-3 py-1 text-xs font-semibold text-[#1D4ED8] transition hover:bg-[#2563EB]/18 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#9B91FF]/30 dark:bg-[#6D5EF5]/20 dark:text-[#D5D0FF] dark:hover:bg-[#6D5EF5]/30"
                     >
                       {isSendingEmail ? (
                         <>
@@ -1037,17 +1051,17 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                 {showAddTaskForm && (
                   <form
                     onSubmit={handleSaveTask}
-                    className="space-y-2.5 rounded-2xl border border-indigo-100 bg-[#F8F9FE] p-3.5 shadow-xs dark:border-[#9B91FF]/18 dark:bg-[#0F1121]"
+                    className="space-y-2.5 rounded-2xl border border-blue-100 bg-[#F8FBFF] p-3.5 shadow-xs dark:border-[#9B91FF]/18 dark:bg-[#0F1121]"
                   >
                     <div className="flex items-center justify-between">
-                      <p className="font-display text-xs font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
+                      <p className="font-display text-xs font-bold text-[#1D4ED8] dark:text-[#F1F0FB]">
                         New Action Item
                       </p>
                       <button
                         type="button"
                         onClick={() => setShowAddTaskForm(false)}
                         aria-label="Close add task form"
-                        className="rounded-full p-1 text-[#5C5E78] hover:bg-white hover:text-[#1C1B33] dark:text-[#A7AAC8] dark:hover:bg-[#1E2240] dark:hover:text-[#F1F0FB]"
+                        className="rounded-full p-1 text-[#2563EB] hover:bg-white hover:text-[#1D4ED8] dark:text-[#A7AAC8] dark:hover:bg-[#1E2240] dark:hover:text-[#F1F0FB]"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -1056,7 +1070,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                     <div className="space-y-1">
                       <label
                         htmlFor="add-task-participant"
-                        className="block text-[11px] font-semibold text-[#5C5E78] dark:text-[#A7AAC8]"
+                        className="block text-[11px] font-semibold text-[#2563EB] dark:text-[#A7AAC8]"
                       >
                         Participant
                       </label>
@@ -1064,7 +1078,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                         id="add-task-participant"
                         value={selectedParticipantKey}
                         onChange={(e) => handleParticipantSelect(e.target.value)}
-                        className="w-full rounded-xl border border-indigo-200/80 bg-white px-2.5 py-1.5 text-xs text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB]"
+                        className="w-full rounded-xl border border-blue-200/80 bg-white px-2.5 py-1.5 text-xs text-[#2563EB] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB]"
                       >
                         <option value="">Select participant (or type below)…</option>
                         {selectableParticipants.map((p) => (
@@ -1080,7 +1094,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                       <div className="space-y-1">
                         <label
                           htmlFor="add-task-name"
-                          className="block text-[11px] font-semibold text-[#5C5E78] dark:text-[#A7AAC8]"
+                          className="block text-[11px] font-semibold text-[#2563EB] dark:text-[#A7AAC8]"
                         >
                           Member Name
                         </label>
@@ -1091,14 +1105,14 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                           value={newTaskName}
                           onChange={(e) => setNewTaskName(e.target.value)}
                           placeholder="Assignee name"
-                          className="w-full rounded-xl border border-indigo-200/80 bg-white px-2.5 py-1.5 text-xs text-[#1C1B33] placeholder:text-[#8B8FA8] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2]"
+                          className="w-full rounded-xl border border-blue-200/80 bg-white px-2.5 py-1.5 text-xs text-[#1D4ED8] placeholder:text-[#6482AD] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2]"
                         />
                       </div>
 
                       <div className="space-y-1">
                         <label
                           htmlFor="add-task-email"
-                          className="block text-[11px] font-semibold text-[#5C5E78] dark:text-[#A7AAC8]"
+                          className="block text-[11px] font-semibold text-[#2563EB] dark:text-[#A7AAC8]"
                         >
                           Member Email
                         </label>
@@ -1108,7 +1122,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                           value={newTaskEmail}
                           onChange={(e) => setNewTaskEmail(e.target.value)}
                           placeholder="name@example.com"
-                          className="w-full rounded-xl border border-indigo-200/80 bg-white px-2.5 py-1.5 text-xs text-[#1C1B33] placeholder:text-[#8B8FA8] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2]"
+                          className="w-full rounded-xl border border-blue-200/80 bg-white px-2.5 py-1.5 text-xs text-[#1D4ED8] placeholder:text-[#6482AD] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2]"
                         />
                       </div>
                     </div>
@@ -1116,7 +1130,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                     <div className="space-y-1">
                       <label
                         htmlFor="add-task-work"
-                        className="block text-[11px] font-semibold text-[#5C5E78] dark:text-[#A7AAC8]"
+                        className="block text-[11px] font-semibold text-[#2563EB] dark:text-[#A7AAC8]"
                       >
                         Due Work
                       </label>
@@ -1127,14 +1141,14 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                         value={newTaskWork}
                         onChange={(e) => setNewTaskWork(e.target.value)}
                         placeholder="Describe deliverable…"
-                        className="w-full rounded-xl border border-indigo-200/80 bg-white px-2.5 py-1.5 text-xs text-[#1C1B33] placeholder:text-[#8B8FA8] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2]"
+                        className="w-full rounded-xl border border-blue-200/80 bg-white px-2.5 py-1.5 text-xs text-[#1D4ED8] placeholder:text-[#6482AD] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2]"
                       />
                     </div>
 
                     <div className="space-y-1">
                       <label
                         htmlFor="add-task-deadline"
-                        className="block text-[11px] font-semibold text-[#5C5E78] dark:text-[#A7AAC8]"
+                        className="block text-[11px] font-semibold text-[#2563EB] dark:text-[#A7AAC8]"
                       >
                         Deadline
                       </label>
@@ -1144,14 +1158,14 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                         required
                         value={newTaskDeadline}
                         onChange={(e) => setNewTaskDeadline(e.target.value)}
-                        className="w-full rounded-xl border border-indigo-200/80 bg-white px-2.5 py-1.5 font-mono text-xs text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB]"
+                        className="w-full rounded-xl border border-blue-200/80 bg-white px-2.5 py-1.5 font-mono text-xs text-[#1D4ED8] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB]"
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={isSavingTask}
-                      className="flex min-h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#6D5EF5] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#5E4EE6] disabled:opacity-50"
+                      className="flex min-h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white eco-text-on-solid transition hover:bg-[#1D4ED8] dark:bg-[#6D5EF5] dark:hover:bg-[#5E4EE6] disabled:opacity-50"
                     >
                       {isSavingTask ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1169,41 +1183,41 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
             {meeting.summary?.trim() && (
               <section
                 aria-labelledby="compiled-summary-heading"
-                className="shrink-0 space-y-1.5 rounded-2xl border border-[#6D5EF5]/18 bg-[#F4F3FF] p-3.5 dark:border-[#9B91FF]/24 dark:bg-[#1F1D42]"
+                className="shrink-0 space-y-1.5 rounded-2xl border border-[#2563EB]/18 bg-[#EFF6FF] p-3.5 dark:border-[#9B91FF]/24 dark:bg-[#1F1D42]"
               >
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#5344DE] dark:text-[#C5BFFF]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#C5BFFF]">
                   <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                   <h3 id="compiled-summary-heading" className="font-display">
                     Executive Summary
                   </h3>
                 </div>
-                <p className="whitespace-pre-wrap text-xs leading-relaxed text-[#1C1B33] dark:text-[#E8E6FA]">
+                <p className="whitespace-pre-wrap text-xs leading-relaxed text-[#1D4ED8] dark:text-[#E8E6FA]">
                   {meeting.summary}
                 </p>
               </section>
             )}
 
             {tasks.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-indigo-200/80 bg-[#F8F9FE] p-6 text-center dark:border-[#9B91FF]/22 dark:bg-[#0F1121]/80">
+              <div className="rounded-2xl border border-dashed border-blue-200/80 bg-[#F8FBFF] p-6 text-center dark:border-[#9B91FF]/22 dark:bg-[#0F1121]/80">
                 <FileSpreadsheet
-                  className="mx-auto mb-2 h-6 w-6 text-[#8B8FA8] dark:text-[#7C80A2]"
+                  className="mx-auto mb-2 h-6 w-6 text-[#6482AD] dark:text-[#7C80A2]"
                   aria-hidden="true"
                 />
                 {meeting.status === 'completed' || Boolean(meeting.summary?.trim()) ? (
                   <>
-                    <p className="font-display text-xs font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
+                    <p className="font-display text-xs font-semibold text-[#1D4ED8] dark:text-[#F1F0FB]">
                       No specific deadlines detected in notes
                     </p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[#5C5E78] dark:text-[#A7AAC8]">
+                    <p className="mt-1 text-[11px] leading-relaxed text-[#2563EB] dark:text-[#A7AAC8]">
                       The meeting summary has been saved above.
                     </p>
                   </>
                 ) : (
                   <>
-                    <p className="font-display text-xs font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
+                    <p className="font-display text-xs font-semibold text-[#1D4ED8] dark:text-[#F1F0FB]">
                       No action items yet
                     </p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[#5C5E78] dark:text-[#A7AAC8]">
+                    <p className="mt-1 text-[11px] leading-relaxed text-[#2563EB] dark:text-[#A7AAC8]">
                       {isHost
                         ? 'Click Final Call below to extract summary bullets and assignable tasks with Gemini AI.'
                         : 'Action items extracted by the host will appear here.'}
@@ -1216,14 +1230,14 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                 tabIndex={0}
                 role="region"
                 aria-labelledby="room-tasks-caption"
-                className="overflow-auto rounded-2xl border border-indigo-100/80 bg-white shadow-xs dark:border-[#9B91FF]/18 dark:bg-[#161932]"
+                className="overflow-auto rounded-2xl border border-blue-100/80 bg-white shadow-xs dark:border-[#9B91FF]/18 dark:bg-[#161932]"
               >
                 <table className="w-full border-collapse text-left text-xs">
                   <caption id="room-tasks-caption" className="visually-hidden">
                     Action items for {meeting.title}
                   </caption>
-                  <thead className="sticky top-0 z-10 bg-[#F3F4FC] text-[#5C5E78] dark:bg-[#1D203C] dark:text-[#B5B8D4]">
-                    <tr className="border-b border-indigo-100/80 dark:border-[#9B91FF]/16">
+                  <thead className="sticky top-0 z-10 bg-[#EFF6FF] text-[#1D4ED8] dark:bg-[#1D203C] dark:text-[#B5B8D4]">
+                    <tr className="border-b border-blue-100/80 dark:border-[#9B91FF]/16">
                       <th scope="col" className="px-3 py-2.5 font-semibold">
                         Member Name
                       </th>
@@ -1243,7 +1257,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                       )}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-indigo-100/60 text-[#1C1B33] dark:divide-[#9B91FF]/12 dark:text-[#F1F0FB]">
+                  <tbody className="divide-y divide-blue-100/60 text-[#2563EB] dark:divide-[#9B91FF]/12 dark:text-[#F1F0FB]">
                     {tasks.map((task, idx) => {
                       const rowId = task.id || String(idx);
                       const isEditing = isHost && editingTaskId === rowId && taskDraft !== null;
@@ -1264,7 +1278,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
 
                       if (isEditing && taskDraft) {
                         return (
-                          <tr key={rowId} className="bg-[#F8F9FE] dark:bg-[#1B1F3A]">
+                          <tr key={rowId} className="bg-[#F8FBFF] dark:bg-[#1B1F3A]">
                             <td className="px-2.5 py-2 align-top">
                               <div className="space-y-1">
                                 <input
@@ -1274,7 +1288,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                                   onChange={(e) =>
                                     setTaskDraft({ ...taskDraft, memberName: e.target.value })
                                   }
-                                  className="w-full min-w-24 rounded-lg border border-indigo-200 bg-white px-2 py-1 text-xs text-[#1C1B33] dark:border-[#9B91FF]/26 dark:bg-[#0F1121] dark:text-[#F1F0FB]"
+                                  className="w-full min-w-24 rounded-lg border border-blue-200 bg-white px-2 py-1 text-xs text-[#1D4ED8] dark:border-[#9B91FF]/26 dark:bg-[#0F1121] dark:text-[#F1F0FB]"
                                 />
                                 <input
                                   type="email"
@@ -1284,7 +1298,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                                   onChange={(e) =>
                                     setTaskDraft({ ...taskDraft, memberEmail: e.target.value })
                                   }
-                                  className="w-full min-w-24 rounded-lg border border-indigo-100 bg-white px-2 py-1 text-[10px] text-[#5C5E78] dark:border-[#9B91FF]/20 dark:bg-[#0F1121] dark:text-[#A7AAC8]"
+                                  className="w-full min-w-24 rounded-lg border border-blue-100 bg-white px-2 py-1 text-[10px] text-[#2563EB] dark:border-[#9B91FF]/20 dark:bg-[#0F1121] dark:text-[#A7AAC8]"
                                 />
                               </div>
                             </td>
@@ -1296,7 +1310,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                                 onChange={(e) =>
                                   setTaskDraft({ ...taskDraft, dueWork: e.target.value })
                                 }
-                                className="w-full min-w-32 rounded-lg border border-indigo-200 bg-white px-2 py-1 text-xs text-[#1C1B33] dark:border-[#9B91FF]/26 dark:bg-[#0F1121] dark:text-[#F1F0FB]"
+                                className="w-full min-w-32 rounded-lg border border-blue-200 bg-white px-2 py-1 text-xs text-[#1D4ED8] dark:border-[#9B91FF]/26 dark:bg-[#0F1121] dark:text-[#F1F0FB]"
                               />
                             </td>
                             <td className="px-2.5 py-2 align-top">
@@ -1308,7 +1322,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                                 onChange={(e) =>
                                   setTaskDraft({ ...taskDraft, deadline: e.target.value })
                                 }
-                                className="w-full min-w-28 rounded-lg border border-indigo-200 bg-white px-2 py-1 font-mono text-[11px] text-[#1C1B33] dark:border-[#9B91FF]/26 dark:bg-[#0F1121] dark:text-[#F1F0FB]"
+                                className="w-full min-w-28 rounded-lg border border-blue-200 bg-white px-2 py-1 font-mono text-[11px] text-[#2563EB] dark:border-[#9B91FF]/26 dark:bg-[#0F1121] dark:text-[#F1F0FB]"
                               />
                             </td>
                             <td className="px-2.5 py-2 align-top">
@@ -1318,7 +1332,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                                 onChange={(e) =>
                                   setTaskDraft({ ...taskDraft, status: e.target.value })
                                 }
-                                className="rounded-lg border border-indigo-200 bg-white px-2 py-1 text-xs text-[#1C1B33] dark:border-[#9B91FF]/26 dark:bg-[#0F1121] dark:text-[#F1F0FB]"
+                                className="rounded-lg border border-blue-200 bg-white px-2 py-1 text-xs text-[#1D4ED8] dark:border-[#9B91FF]/26 dark:bg-[#0F1121] dark:text-[#F1F0FB]"
                               >
                                 <option value="pending">pending</option>
                                 <option value="in_progress">in_progress</option>
@@ -1332,7 +1346,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                                   disabled={isSavingTask}
                                   onClick={() => void saveTaskEdit(rowId)}
                                   aria-label={`Save task ${work}`}
-                                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-[#6D5EF5] text-white transition hover:bg-[#5E4EE6] disabled:opacity-50"
+                                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-[#2563EB] text-white eco-text-on-solid transition hover:bg-[#1D4ED8] dark:bg-[#6D5EF5] dark:hover:bg-[#5E4EE6] disabled:opacity-50"
                                 >
                                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
@@ -1341,7 +1355,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                                   disabled={isSavingTask}
                                   onClick={cancelEditingTask}
                                   aria-label="Cancel editing task"
-                                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-indigo-200 bg-white text-[#5C5E78] transition hover:bg-[#F3F4FC] dark:border-[#9B91FF]/22 dark:bg-[#232645] dark:text-[#A7AAC8] dark:hover:bg-[#2B2F54]"
+                                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-blue-200 bg-white text-[#2563EB] transition hover:bg-[#EFF6FF] dark:border-[#9B91FF]/22 dark:bg-[#232645] dark:text-[#A7AAC8] dark:hover:bg-[#2B2F54]"
                                 >
                                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
@@ -1355,23 +1369,23 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                         <tr key={rowId} className="hover:bg-[#F6F7FB] dark:hover:bg-white/[0.04]">
                           <th
                             scope="row"
-                            className="px-3 py-2.5 align-top font-semibold text-[#1C1B33] dark:text-[#F1F0FB]"
+                            className="px-3 py-2.5 align-top font-semibold text-[#1D4ED8] dark:text-[#F1F0FB]"
                           >
                             <div>{member}</div>
                             {email && (
-                              <div className="mt-0.5 truncate text-[10px] font-normal text-[#5C5E78] dark:text-[#A7AAC8]">
+                              <div className="mt-0.5 truncate text-[10px] font-normal text-[#2563EB] dark:text-[#A7AAC8]">
                                 {email}
                               </div>
                             )}
                           </th>
-                          <td className="px-3 py-2.5 align-top text-[#5C5E78] dark:text-[#C5C7E0]">
+                          <td className="px-3 py-2.5 align-top text-[#2563EB] dark:text-[#C5C7E0]">
                             {work}
                           </td>
-                          <td className="px-3 py-2.5 align-top whitespace-nowrap font-mono text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
+                          <td className="px-3 py-2.5 align-top whitespace-nowrap font-mono text-[11px] text-[#2563EB] dark:text-[#A7AAC8]">
                             {deadline}
                           </td>
                           <td className="px-3 py-2.5 align-top">
-                            <TaskStatusBadge status={task.status} />
+                            <TaskStatusBadge status={task.status} completed={task.completed} />
                           </td>
                           {isHost && (
                             <td className="px-3 py-2.5 text-right align-top whitespace-nowrap">
@@ -1381,7 +1395,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                                   disabled={isSavingTask}
                                   onClick={() => startEditingTask(task, idx)}
                                   aria-label={`Edit task ${work}`}
-                                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-indigo-100 bg-white text-[#5C5E78] transition hover:border-[#6D5EF5]/40 hover:text-[#6D5EF5] disabled:opacity-50 dark:border-[#9B91FF]/20 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#C5BFFF]"
+                                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-blue-100 bg-white text-[#2563EB] transition hover:border-[#2563EB]/40 hover:text-[#1D4ED8] disabled:opacity-50 dark:border-[#9B91FF]/20 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#C5BFFF]"
                                 >
                                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
@@ -1390,7 +1404,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
                                   disabled={isSavingTask}
                                   onClick={() => void deleteTaskRow(rowId)}
                                   aria-label={`Delete task ${work}`}
-                                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-indigo-100 bg-white text-[#8B8FA8] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:border-[#9B91FF]/20 dark:bg-[#1E2240] dark:text-[#888CB0] dark:hover:border-rose-400/35 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+                                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-blue-100 bg-white text-[#6482AD] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:border-[#9B91FF]/20 dark:bg-[#1E2240] dark:text-[#888CB0] dark:hover:border-rose-400/35 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
@@ -1410,7 +1424,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
 
       {/* Host-Only Final Call Trigger */}
       {isHost && (
-        <div className="shrink-0 space-y-2 border-t border-indigo-100/80 bg-white/75 p-4 dark:border-[#9B91FF]/14 dark:bg-[#101223]/80">
+        <div className="shrink-0 space-y-2 border-t border-blue-100/80 bg-white/75 p-4 dark:border-[#9B91FF]/14 dark:bg-[#101223]/80">
           {finalCallError && (
             <div
               role="alert"
@@ -1457,7 +1471,7 @@ export function EcoAssistantPanel({ meeting, currentUser }: EcoAssistantPanelPro
             onClick={() => void handleFinalCall()}
             className="min-h-11 py-2.5"
           />
-          <p className="text-center text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
+          <p className="text-center text-[11px] text-[#2563EB] dark:text-[#A7AAC8]">
             Host control: compile Gemini summary &amp; email task sheet
           </p>
         </div>

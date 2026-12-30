@@ -8,13 +8,13 @@ function AuthShellSkeleton() {
   return (
     <div
       aria-label="Verifying your ECO session"
-      className="eco-canvas-bg relative flex min-h-dvh flex-col overflow-hidden text-[#0B0E26] dark:text-[#FFFFFF]"
+      className="eco-canvas-bg relative flex min-h-dvh flex-col overflow-hidden text-[#1D4ED8] dark:text-[#FFFFFF]"
     >
       <div aria-hidden="true" className="eco-aurora-layer" />
       <div aria-hidden="true" className="eco-starlight" />
 
       {/* Header Skeleton matching app top bar */}
-      <header className="relative z-10 border-b border-[rgba(79,70,229,0.14)] bg-white/32 backdrop-blur-md dark:border-[rgba(180,190,255,0.12)] dark:bg-[rgba(10,12,26,0.68)]">
+      <header className="relative z-10 border-b border-blue-100/85 bg-white/55 backdrop-blur-md dark:border-[rgba(180,190,255,0.12)] dark:bg-[rgba(10,12,26,0.68)]">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-3.5 sm:px-8">
           <EcoLogo size="md" />
           <div className="flex items-center gap-3">

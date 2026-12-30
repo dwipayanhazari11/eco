@@ -6,6 +6,7 @@ import {
   doc,
   onSnapshot,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   where,
@@ -15,13 +16,16 @@ import {
   ArrowLeft,
   Calendar as CalendarIcon,
   CalendarPlus,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
   Copy,
   Download,
   ExternalLink,
+  Loader2,
   Plus,
+  RotateCcw,
   User as UserIcon,
   Video,
   X,
@@ -37,8 +41,9 @@ import {
   groupCalendarItemsByDay,
   toDayKey,
   type CalendarAgendaItem,
+  type CalendarDeadlineItem,
 } from '../lib/calendar';
-import type { MeetingDocument } from '../types/meeting';
+import type { MeetingDocument, MeetingTask } from '../types/meeting';
 import { EcoLogo } from '../components/EcoLogo';
 import { ThemeToggle } from '../components/ThemeToggle';
 import {
@@ -92,6 +97,13 @@ export function CalendarPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedRoomId, setCopiedRoomId] = useState<string | null>(null);
   const [downloadedIcsId, setDownloadedIcsId] = useState<string | null>(null);
+  const [savingDeadlineIds, setSavingDeadlineIds] = useState<Set<string>>(() => new Set());
+  const [optimisticCompleted, setOptimisticCompleted] = useState<Map<string, boolean>>(
+    () => new Map()
+  );
+  const [deadlineErrorById, setDeadlineErrorById] = useState<Map<string, string>>(
+    () => new Map()
+  );
 
   // Schedule Meeting Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -247,6 +259,33 @@ export function CalendarPage() {
     () => groupCalendarItemsByDay(meetingsMap.values()),
     [meetingsMap]
   );
+
+  // Clear optimistic completion overrides once Firestore listener confirms the target state
+  useEffect(() => {
+    if (optimisticCompleted.size === 0) return;
+    const liveById = new Map<string, boolean>();
+    for (const dayItems of itemsByDay.values()) {
+      for (const item of dayItems) {
+        if (item.kind === 'deadline') {
+          liveById.set(item.id, item.completed);
+        }
+      }
+    }
+    let changed = false;
+    const next = new Map(optimisticCompleted);
+    for (const [id, target] of next.entries()) {
+      if (liveById.get(id) === target) {
+        next.delete(id);
+        changed = true;
+      }
+    }
+    if (changed) {
+      setOptimisticCompleted(next);
+    }
+  }, [itemsByDay, optimisticCompleted]);
+
+  const isDeadlineDone = (item: CalendarDeadlineItem): boolean =>
+    optimisticCompleted.get(item.id) ?? item.completed;
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -459,6 +498,106 @@ export function CalendarPage() {
     }, 1800);
   };
 
+  const handleToggleDeadlineDone = async (item: CalendarDeadlineItem) => {
+    if (!user || savingDeadlineIds.has(item.id)) return;
+
+    const currentlyDone = isDeadlineDone(item);
+    const nextCompleted = !currentlyDone;
+    const completedBy = user.email || user.displayName || user.uid;
+
+    setDeadlineErrorById((prev) => {
+      if (!prev.has(item.id)) return prev;
+      const next = new Map(prev);
+      next.delete(item.id);
+      return next;
+    });
+
+    setOptimisticCompleted((prev) => {
+      const next = new Map(prev);
+      next.set(item.id, nextCompleted);
+      return next;
+    });
+
+    setSavingDeadlineIds((prev) => {
+      const next = new Set(prev);
+      next.add(item.id);
+      return next;
+    });
+
+    try {
+      const meetingRef = doc(db, 'meetings', item.roomId);
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(meetingRef);
+        if (!snap.exists()) {
+          throw new Error('Meeting document no longer exists.');
+        }
+
+        const data = snap.data() as Partial<MeetingDocument>;
+        const arrayField: 'tasks' | 'actionItems' = Array.isArray(data.tasks)
+          ? 'tasks'
+          : Array.isArray(data.actionItems)
+            ? 'actionItems'
+            : item.taskField;
+        const rawArray = data[arrayField];
+        const existingList = Array.isArray(rawArray)
+          ? [...(rawArray as MeetingTask[])]
+          : [];
+
+        let targetIdx = item.taskId
+          ? existingList.findIndex((t) => t.id === item.taskId)
+          : -1;
+        if (targetIdx === -1 && item.taskIndex >= 0 && item.taskIndex < existingList.length) {
+          targetIdx = item.taskIndex;
+        }
+        if (targetIdx === -1) {
+          throw new Error('Action item could not be found in this meeting.');
+        }
+
+        const targetTask = existingList[targetIdx];
+        existingList[targetIdx] = {
+          ...targetTask,
+          status: nextCompleted ? 'completed' : 'pending',
+          completed: nextCompleted,
+          completedAt: nextCompleted ? Timestamp.now() : null,
+          completedBy: nextCompleted ? completedBy : null,
+        };
+
+        tx.update(meetingRef, {
+          [arrayField]: existingList,
+        });
+      });
+    } catch (err) {
+      setOptimisticCompleted((prev) => {
+        const next = new Map(prev);
+        next.delete(item.id);
+        return next;
+      });
+
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code: unknown }).code)
+          : '';
+      const friendlyMsg =
+        code === 'permission-denied'
+          ? 'Permission denied: only the meeting host or invited attendees can update task status.'
+          : err instanceof Error && err.message
+            ? err.message
+            : 'Failed to update task status in Firestore.';
+
+      setDeadlineErrorById((prev) => {
+        const next = new Map(prev);
+        next.set(item.id, friendlyMsg);
+        return next;
+      });
+    } finally {
+      setSavingDeadlineIds((prev) => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
+    }
+  };
+
   const isOutsideDialog = (e: React.PointerEvent<HTMLDialogElement>, dialog: HTMLDialogElement) => {
     const rect = dialog.getBoundingClientRect();
     return (
@@ -470,19 +609,19 @@ export function CalendarPage() {
   };
 
   return (
-    <div className="eco-canvas-bg relative min-h-dvh overflow-x-clip text-[#0B0E26] dark:text-[#FFFFFF]">
-      <div aria-hidden="true" className="eco-aurora-layer" />
+    <div className="eco-canvas-bg relative min-h-dvh overflow-x-clip text-[#1D4ED8] dark:text-[#FFFFFF]">
+      <div aria-hidden="true" className="eco-aurora-layer eco-aurora-calendar" />
       <div aria-hidden="true" className="eco-starlight" />
       <div aria-hidden="true" className="eco-grain pointer-events-none fixed inset-0 z-0" />
 
       {/* Seamless Translucent Top Bar */}
-      <header className="relative z-10 border-b border-[rgba(79,70,229,0.14)] bg-white/32 backdrop-blur-md dark:border-[rgba(180,190,255,0.12)] dark:bg-[rgba(10,12,26,0.68)]">
+      <header className="relative z-10 border-b border-blue-100/85 bg-white/60 backdrop-blur-md dark:border-[rgba(180,190,255,0.12)] dark:bg-[rgba(10,12,26,0.68)]">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3.5 sm:px-8">
           <div className="flex items-center gap-4">
             <EcoLogo size="md" />
             <Link
               to="/dashboard"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#6D5EF5]/16 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#5C5E78] transition hover:border-[#6D5EF5]/35 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#181B33]/85 dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/42 dark:hover:text-[#F1F0FB]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#2563EB]/16 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#1D4ED8] transition hover:border-[#2563EB]/35 hover:text-[#1D4ED8] dark:border-[#9B91FF]/22 dark:bg-[#181B33]/85 dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/42 dark:hover:text-[#F1F0FB]"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Back to Dashboard</span>
@@ -494,7 +633,7 @@ export function CalendarPage() {
             <button
               type="button"
               onClick={(e) => openScheduleModal(undefined, e.currentTarget)}
-              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#6D5EF5] px-4 py-2 text-xs font-semibold text-white shadow-[0_10px_24px_-8px_rgba(109,94,245,0.55)] transition hover:-translate-y-0.5 hover:bg-[#5E4EE6]"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white eco-text-on-solid shadow-[0_10px_24px_-8px_rgba(37,99,235,0.35)] transition hover:-translate-y-0.5 hover:bg-[#1D4ED8] dark:bg-[#6D5EF5] dark:shadow-[0_10px_24px_-8px_rgba(109,94,245,0.55)] dark:hover:bg-[#5E4EE6]"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Schedule Meeting</span>
@@ -507,11 +646,11 @@ export function CalendarPage() {
         {/* Page Heading + Filter Chips */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#1C1B33] sm:text-3xl dark:text-[#F1F0FB]">
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#1D4ED8] sm:text-3xl dark:text-[#F1F0FB]">
               Calendar &amp; Deadlines
             </h1>
-            <p className="text-sm text-[#5C5E78] dark:text-[#A7AAC8]">
-              View scheduled rooms, past meetings, and action-item deadlines in one place.
+            <p className="text-sm text-[#2563EB] dark:text-[#A7AAC8]">
+              Track every commitment in one view and turn it green when it ships.
             </p>
           </div>
 
@@ -541,11 +680,11 @@ export function CalendarPage() {
         {!loading && normalizedQuery && totalMatchingCount === 0 && (
           <div
             role="status"
-            className="eco-glass flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs text-[#5C5E78] dark:text-[#A7AAC8]"
+            className="eco-glass flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs text-[#2563EB] dark:text-[#A7AAC8]"
           >
             <span>
               No meetings or deadlines match{' '}
-              <strong className="font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
+              <strong className="font-semibold text-[#1D4ED8] dark:text-[#F1F0FB]">
                 &ldquo;{searchQuery.trim()}&rdquo;
               </strong>
               {filter !== 'all' ? ` in ${filter}` : ''}.
@@ -556,7 +695,7 @@ export function CalendarPage() {
                 setSearchQuery('');
                 setFilter('all');
               }}
-              className="cursor-pointer rounded-full border border-[#6D5EF5]/25 bg-white px-3 py-1 text-[11px] font-semibold text-[#4638CA] transition hover:bg-[#F4F3FF] dark:border-[#9B91FF]/30 dark:bg-[#1E2240] dark:text-[#D5D0FF] dark:hover:bg-[#262B4E]"
+              className="cursor-pointer rounded-full border border-[#2563EB]/25 bg-white px-3 py-1 text-[11px] font-semibold text-[#1D4ED8] transition hover:bg-[#EFF6FF] dark:border-[#9B91FF]/30 dark:bg-[#1E2240] dark:text-[#D5D0FF] dark:hover:bg-[#262B4E]"
             >
               Reset search
             </button>
@@ -573,15 +712,15 @@ export function CalendarPage() {
           </div>
         )}
 
-        <div className="grid gap-6 lg:grid-cols-[1.35fr_0.85fr]">
+        <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)]">
           {/* Left: Month Grid View */}
           <section
             aria-label="Monthly calendar grid"
-            className="eco-glass overflow-hidden rounded-[26px] p-5 sm:p-6"
+            className="eco-glass min-w-0 overflow-hidden rounded-[26px] p-5 sm:p-6"
           >
             {/* Month Controls */}
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-display text-lg font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
+              <h2 className="font-display text-lg font-bold text-[#1D4ED8] dark:text-[#F1F0FB]">
                 {formatMonthTitle(viewMonth)}
               </h2>
 
@@ -594,7 +733,7 @@ export function CalendarPage() {
                     )
                   }
                   aria-label="Previous month"
-                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#6D5EF5]/18 bg-white/90 text-[#5C5E78] transition hover:border-[#6D5EF5]/35 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#2563EB]/18 bg-white/90 text-[#2563EB] transition hover:border-[#2563EB]/35 hover:text-[#1D4ED8] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -606,7 +745,7 @@ export function CalendarPage() {
                     setViewMonth(new Date(today.getFullYear(), today.getMonth(), 1));
                     setSelectedDate(today);
                   }}
-                  className="inline-flex min-h-8 cursor-pointer items-center rounded-full border border-[#6D5EF5]/18 bg-white/90 px-3 py-1 text-xs font-semibold text-[#1C1B33] transition hover:border-[#6D5EF5]/35 dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45"
+                  className="inline-flex min-h-8 cursor-pointer items-center rounded-full border border-[#2563EB]/18 bg-white/90 px-3 py-1 text-xs font-semibold text-[#1D4ED8] transition hover:border-[#2563EB]/35 dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45"
                 >
                   Today
                 </button>
@@ -618,7 +757,7 @@ export function CalendarPage() {
                     )
                   }
                   aria-label="Next month"
-                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#6D5EF5]/18 bg-white/90 text-[#5C5E78] transition hover:border-[#6D5EF5]/35 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#2563EB]/18 bg-white/90 text-[#2563EB] transition hover:border-[#2563EB]/35 hover:text-[#1D4ED8] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
                 >
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -630,7 +769,7 @@ export function CalendarPage() {
               {WEEKDAYS.map((day) => (
                 <div
                   key={day}
-                  className="py-1 text-[11px] font-semibold tracking-wide text-[#5C5E78] uppercase dark:text-[#A7AAC8]"
+                  className="py-1 text-[11px] font-semibold tracking-wide text-[#2563EB] uppercase dark:text-[#A7AAC8]"
                 >
                   {day}
                 </div>
@@ -645,10 +784,10 @@ export function CalendarPage() {
                   {Array.from({ length: 42 }).map((_, idx) => (
                     <div
                       key={idx}
-                      className="flex min-h-[76px] flex-col justify-between rounded-2xl border border-indigo-100/70 bg-white/55 p-2 sm:min-h-[92px] dark:border-[#9B91FF]/12 dark:bg-[#171A31]/55"
+                      className="flex h-[76px] min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-blue-100/70 bg-white/55 p-2 sm:h-[108px] dark:border-[#9B91FF]/12 dark:bg-[#171A31]/55"
                     >
                       <Skeleton rounded="full" className="h-6 w-6" />
-                      <div className="hidden space-y-1 sm:block">
+                      <div className="hidden w-full space-y-1 sm:block">
                         {idx % 5 === 1 && <SkeletonLine widthClass="w-full" heightClass="h-3.5" />}
                         {idx % 7 === 3 && <SkeletonLine widthClass="w-4/5" heightClass="h-3.5" />}
                       </div>
@@ -665,48 +804,82 @@ export function CalendarPage() {
                   const isSelected = key === selectedDayKey;
                   const items = getFilteredItems(key);
                   const meetingCount = items.filter((i) => i.kind === 'meeting').length;
-                  const deadlineCount = items.filter((i) => i.kind === 'deadline').length;
+                  const visibleDeadlines = items.filter(
+                    (i): i is CalendarDeadlineItem => i.kind === 'deadline'
+                  );
+                  const completedDeadlineCount = visibleDeadlines.filter((d) =>
+                    isDeadlineDone(d)
+                  ).length;
+                  const pendingDeadlineCount = visibleDeadlines.length - completedDeadlineCount;
+
+                  // Inspect all deadlines on this date (unless strictly filtering to Meetings)
+                  // so active search never hides pending tasks behind an all-green day highlight.
+                  const allDayDeadlines =
+                    filter === 'meetings'
+                      ? []
+                      : (itemsByDay.get(key) ?? []).filter(
+                          (i): i is CalendarDeadlineItem => i.kind === 'deadline'
+                        );
+                  const allDeadlinesDone =
+                    allDayDeadlines.length > 0 &&
+                    allDayDeadlines.every((d) => isDeadlineDone(d));
 
                   return (
                     <button
                       key={key}
                       type="button"
                       onClick={() => setSelectedDate(cellDate)}
-                      aria-label={`${formatFullDayLabel(cellDate)}, ${meetingCount} meetings, ${deadlineCount} deadlines`}
+                      aria-label={`${formatFullDayLabel(cellDate)}, ${meetingCount} meetings, ${pendingDeadlineCount} pending deadlines, ${completedDeadlineCount} completed deadlines`}
                       aria-pressed={isSelected}
-                      className={`flex min-h-[76px] cursor-pointer flex-col justify-between rounded-2xl border p-2 text-left transition sm:min-h-[92px] ${
+                      className={`flex h-[76px] w-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border p-2 text-left transition sm:h-[108px] ${
                         isSelected
-                          ? 'border-[#6D5EF5] bg-[#F4F3FF]/95 shadow-xs dark:border-[#9B91FF] dark:bg-[#24214A]/90'
-                          : inCurrentMonth
-                            ? 'border-indigo-100/80 bg-white/75 hover:border-[#6D5EF5]/35 hover:bg-white dark:border-[#9B91FF]/14 dark:bg-[#171A31]/75 dark:hover:border-[#9B91FF]/38 dark:hover:bg-[#1D213E]'
-                            : 'border-transparent bg-white/35 text-[#8B8FA8] hover:bg-white/60 dark:bg-[#101223]/45 dark:text-[#666A8C] dark:hover:bg-[#171A31]/65'
+                          ? allDeadlinesDone
+                            ? 'border-emerald-600 bg-emerald-50/95 ring-2 ring-[#2563EB]/35 shadow-xs dark:border-emerald-400 dark:bg-emerald-950/55 dark:ring-[#9B91FF]/40'
+                            : 'border-[#2563EB] bg-[#EFF6FF]/95 shadow-xs dark:border-[#9B91FF] dark:bg-[#24214A]/90'
+                          : allDeadlinesDone
+                            ? inCurrentMonth
+                              ? 'border-emerald-500/45 bg-emerald-50/80 hover:border-emerald-500/70 hover:bg-emerald-50 dark:border-emerald-400/40 dark:bg-emerald-950/35 dark:hover:border-emerald-400/65 dark:hover:bg-emerald-950/50'
+                              : 'border-emerald-500/25 bg-emerald-50/45 text-[#6482AD] hover:bg-emerald-50/70 dark:border-emerald-400/25 dark:bg-emerald-950/20 dark:text-emerald-200/70 dark:hover:bg-emerald-950/35'
+                            : inCurrentMonth
+                              ? 'border-blue-100/80 bg-white/75 hover:border-[#2563EB]/35 hover:bg-white dark:border-[#9B91FF]/14 dark:bg-[#171A31]/75 dark:hover:border-[#9B91FF]/38 dark:hover:bg-[#1D213E]'
+                              : 'border-transparent bg-white/35 text-[#6482AD] hover:bg-white/60 dark:bg-[#101223]/45 dark:text-[#666A8C] dark:hover:bg-[#171A31]/65'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1">
+                      <div className="flex w-full items-center justify-between gap-1">
                         <span
-                          className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
+                          className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
                             isToday
-                              ? 'bg-[#6D5EF5] text-white'
-                              : inCurrentMonth
-                                ? 'text-[#1C1B33] dark:text-[#F1F0FB]'
-                                : 'text-[#8B8FA8] dark:text-[#666A8C]'
+                              ? allDeadlinesDone
+                                ? 'bg-[#2563EB] text-white eco-text-on-solid ring-2 ring-emerald-500/80 ring-offset-1 ring-offset-white dark:bg-[#6D5EF5] dark:ring-emerald-400/80 dark:ring-offset-[#171A31]'
+                                : 'bg-[#2563EB] text-white eco-text-on-solid dark:bg-[#6D5EF5]'
+                              : allDeadlinesDone
+                                ? 'bg-emerald-500/18 text-emerald-800 dark:bg-emerald-500/24 dark:text-emerald-200'
+                                : inCurrentMonth
+                                  ? 'text-[#1D4ED8] dark:text-[#F1F0FB]'
+                                  : 'text-[#6482AD] dark:text-[#666A8C]'
                           }`}
                         >
                           {cellDate.getDate()}
                         </span>
 
                         {items.length > 0 && (
-                          <div className="flex items-center gap-1 sm:hidden">
+                          <div className="flex shrink-0 items-center gap-1 sm:hidden">
                             {meetingCount > 0 && (
                               <span
                                 aria-hidden="true"
                                 className="h-1.5 w-1.5 rounded-full bg-sky-500"
                               />
                             )}
-                            {deadlineCount > 0 && (
+                            {pendingDeadlineCount > 0 && (
                               <span
                                 aria-hidden="true"
                                 className="h-1.5 w-1.5 rounded-full bg-amber-500"
+                              />
+                            )}
+                            {completedDeadlineCount > 0 && (
+                              <span
+                                aria-hidden="true"
+                                className="h-1.5 w-1.5 rounded-full bg-emerald-500"
                               />
                             )}
                           </div>
@@ -714,27 +887,46 @@ export function CalendarPage() {
                       </div>
 
                       {/* Desktop color-coded marker pills */}
-                      <div className="hidden space-y-1 sm:block">
-                        {items.slice(0, 2).map((item) => (
-                          <div
-                            key={item.id}
-                            className={`flex items-center gap-1 truncate rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${
-                              item.kind === 'meeting'
-                                ? 'border-sky-500/25 bg-sky-500/12 text-sky-900 dark:border-sky-400/30 dark:bg-sky-500/18 dark:text-sky-200'
-                                : 'border-amber-500/25 bg-amber-500/12 text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/18 dark:text-amber-200'
-                            }`}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                                item.kind === 'meeting' ? 'bg-sky-500 dark:bg-sky-400' : 'bg-amber-500 dark:bg-amber-400'
-                              }`}
-                            />
-                            <span className="truncate">{item.title}</span>
-                          </div>
-                        ))}
+                      <div className="hidden w-full min-w-0 space-y-1 sm:block">
+                        {items.slice(0, 2).map((item) => {
+                          const isDoneDeadline =
+                            item.kind === 'deadline' && isDeadlineDone(item);
+                          const pillClasses =
+                            item.kind === 'meeting'
+                              ? 'border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1] dark:border-sky-400/30 dark:bg-sky-500/18 dark:text-sky-200'
+                              : isDoneDeadline
+                                ? 'border-emerald-500/30 bg-emerald-500/14 text-emerald-900 dark:border-emerald-400/35 dark:bg-emerald-500/20 dark:text-emerald-200'
+                                : 'border-amber-500/25 bg-amber-500/12 text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/18 dark:text-amber-200';
+                          const dotClasses =
+                            item.kind === 'meeting'
+                              ? 'bg-sky-500 dark:bg-sky-400'
+                              : isDoneDeadline
+                                ? 'bg-emerald-500 dark:bg-emerald-400'
+                                : 'bg-amber-500 dark:bg-amber-400';
+
+                          return (
+                            <div
+                              key={item.id}
+                              className={`flex items-center gap-1 truncate rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${pillClasses}`}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClasses}`}
+                              />
+                              <span
+                                className={`truncate ${
+                                  isDoneDeadline
+                                    ? 'line-through decoration-emerald-600/55 dark:decoration-emerald-400/55'
+                                    : ''
+                                }`}
+                              >
+                                {item.title}
+                              </span>
+                            </div>
+                          );
+                        })}
                         {items.length > 2 && (
-                          <p className="px-1 text-[10px] font-semibold text-[#5C5E78] dark:text-[#A7AAC8]">
+                          <p className="px-1 text-[10px] font-semibold text-[#2563EB] dark:text-[#A7AAC8]">
                             +{items.length - 2} more
                           </p>
                         )}
@@ -746,7 +938,7 @@ export function CalendarPage() {
             </SkeletonHandoff>
 
             {/* Legend */}
-            <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-indigo-100/80 pt-3 text-[11px] text-[#5C5E78] dark:border-[#9B91FF]/14 dark:text-[#A7AAC8]">
+            <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-blue-100/80 pt-3 text-[11px] text-[#2563EB] dark:border-[#9B91FF]/14 dark:text-[#A7AAC8]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-sky-500 dark:bg-sky-400" aria-hidden="true" />
                 <span>Meetings (Scheduled &amp; Past)</span>
@@ -755,57 +947,62 @@ export function CalendarPage() {
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-500 dark:bg-amber-400" aria-hidden="true" />
                 <span>Action Item Deadlines</span>
               </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400" aria-hidden="true" />
+                <span>Completed Deadlines</span>
+              </span>
             </div>
           </section>
 
           {/* Right: Selected Day Agenda Side Panel */}
-          <aside
-            aria-label="Selected day agenda"
-            className="eco-glass flex flex-col rounded-[26px] p-5 sm:p-6"
-          >
-            <div className="flex items-start justify-between gap-3 border-b border-indigo-100/80 pb-4 dark:border-[#9B91FF]/14">
-              <div>
-                <p className="text-[11px] font-semibold tracking-wide text-[#6D5EF5] uppercase dark:text-[#9B91FF]">
-                  Day Agenda
-                </p>
-                <h2 className="font-display mt-0.5 text-base font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
-                  {formatFullDayLabel(selectedDate)}
-                </h2>
+          <div className="relative min-w-0">
+            <aside
+              aria-label="Selected day agenda"
+              className="eco-glass flex min-w-0 flex-col overflow-hidden rounded-[26px] p-5 sm:p-6 lg:absolute lg:inset-0"
+            >
+              <div className="flex shrink-0 items-start justify-between gap-3 border-b border-blue-100/80 pb-4 dark:border-[#9B91FF]/14">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold tracking-wide text-[#2563EB] uppercase dark:text-[#9B91FF]">
+                    Day Agenda
+                  </p>
+                  <h2 className="font-display mt-0.5 truncate text-base font-bold text-[#1D4ED8] dark:text-[#F1F0FB]">
+                    {formatFullDayLabel(selectedDate)}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => openScheduleModal(selectedDate, e.currentTarget)}
+                  aria-label="Schedule meeting on selected date"
+                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#2563EB]/25 bg-white text-[#2563EB] transition hover:bg-[#2563EB] hover:text-white dark:border-[#9B91FF]/28 dark:bg-[#1A1D35] dark:text-[#C5BFFF] dark:hover:bg-[#6D5EF5] dark:hover:text-white"
+                >
+                  <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={(e) => openScheduleModal(selectedDate, e.currentTarget)}
-                aria-label="Schedule meeting on selected date"
-                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#6D5EF5]/20 bg-white text-[#6D5EF5] transition hover:bg-[#6D5EF5] hover:text-white dark:border-[#9B91FF]/28 dark:bg-[#1A1D35] dark:text-[#C5BFFF] dark:hover:bg-[#6D5EF5] dark:hover:text-white"
-              >
-                <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
 
-            <div className="mt-4 flex-1 overflow-y-auto">
-              <SkeletonHandoff
-                loading={loading}
-                className="space-y-3"
-                skeleton={
-                  <>
-                    <SkeletonCard />
-                    <SkeletonCard />
-                    <SkeletonCard />
-                  </>
-                }
-              >
-                {selectedDayItems.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-indigo-200/80 bg-[#F8F9FE] px-5 py-10 text-center dark:border-[#9B91FF]/22 dark:bg-[#0F1121]/80">
+              <div className="eco-thin-scrollbar mt-4 min-h-0 max-h-[520px] flex-1 overflow-y-auto pr-1 lg:max-h-none">
+                <SkeletonHandoff
+                  loading={loading}
+                  className={!loading && selectedDayItems.length === 0 ? 'h-full' : 'space-y-3 pb-0.5'}
+                  skeleton={
+                    <>
+                      <SkeletonCard />
+                      <SkeletonCard />
+                      <SkeletonCard />
+                    </>
+                  }
+                >
+                  {selectedDayItems.length === 0 ? (
+                    <div className="flex h-full min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-blue-200/80 bg-[#F8FBFF] px-5 py-10 text-center dark:border-[#9B91FF]/22 dark:bg-[#0F1121]/80">
                     <CalendarIcon
-                      className="mx-auto mb-2.5 h-7 w-7 text-[#8B8FA8] dark:text-[#7C80A2]"
+                      className="mx-auto mb-2.5 h-7 w-7 text-[#6482AD] dark:text-[#7C80A2]"
                       aria-hidden="true"
                     />
-                    <p className="font-display text-sm font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
+                    <p className="font-display text-sm font-semibold text-[#1D4ED8] dark:text-[#F1F0FB]">
                       {normalizedQuery
                         ? 'No matches on this day'
                         : 'Nothing scheduled for this day'}
                     </p>
-                    <p className="mt-1 text-xs text-[#5C5E78] dark:text-[#A7AAC8]">
+                    <p className="mt-1 text-xs text-[#2563EB] dark:text-[#A7AAC8]">
                       {normalizedQuery
                         ? 'Try another search query or reset filters.'
                         : 'Schedule a meeting or select another date with markers.'}
@@ -817,7 +1014,7 @@ export function CalendarPage() {
                           setSearchQuery('');
                           setFilter('all');
                         }}
-                        className="mt-4 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#6D5EF5]/25 bg-white px-4 py-1.5 text-xs font-semibold text-[#4638CA] transition hover:bg-[#F4F3FF] dark:border-[#9B91FF]/30 dark:bg-[#1E2240] dark:text-[#D5D0FF]"
+                        className="mt-4 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#2563EB]/25 bg-white px-4 py-1.5 text-xs font-semibold text-[#1D4ED8] transition hover:bg-[#EFF6FF] dark:border-[#9B91FF]/30 dark:bg-[#1E2240] dark:text-[#D5D0FF]"
                       >
                         Reset search
                       </button>
@@ -825,7 +1022,7 @@ export function CalendarPage() {
                       <button
                         type="button"
                         onClick={(e) => openScheduleModal(selectedDate, e.currentTarget)}
-                        className="mt-4 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#6D5EF5] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#5E4EE6]"
+                        className="mt-4 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#2563EB] px-4 py-1.5 text-xs font-semibold text-white eco-text-on-solid transition hover:bg-[#1D4ED8] dark:bg-[#6D5EF5] dark:hover:bg-[#5E4EE6]"
                       >
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Schedule Meeting</span>
@@ -852,14 +1049,14 @@ export function CalendarPage() {
                     return (
                       <article
                         key={item.id}
-                        className="space-y-3 rounded-2xl border border-sky-500/20 bg-white/90 p-4 shadow-xs dark:border-sky-400/25 dark:bg-[#161932]/90"
+                        className="min-w-0 space-y-3 rounded-2xl border border-sky-500/20 bg-white/90 p-4 shadow-xs dark:border-sky-400/25 dark:bg-[#161932]/90"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <h3 className="font-display truncate text-sm font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
+                            <h3 className="font-display truncate text-sm font-bold text-[#1D4ED8] dark:text-[#F1F0FB]">
                               {item.title}
                             </h3>
-                            <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-[#5C5E78] dark:text-[#A7AAC8]">
+                            <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-[#2563EB] dark:text-[#A7AAC8]">
                               <Clock className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
                               <span>
                                 {formatTimeShort(item.start)} &middot; {item.durationMinutes} min
@@ -870,8 +1067,8 @@ export function CalendarPage() {
                           <span
                             className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
                               item.isScheduled
-                                ? 'border-sky-500/25 bg-sky-500/12 text-sky-800 dark:border-sky-400/30 dark:bg-sky-500/18 dark:text-sky-200'
-                                : 'border-indigo-200 bg-[#F3F4FC] text-[#5C5E78] dark:border-[#9B91FF]/20 dark:bg-[#232645] dark:text-[#A7AAC8]'
+                                ? 'border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1] dark:border-sky-400/30 dark:bg-sky-500/18 dark:text-sky-200'
+                                : 'border-blue-200 bg-[#EFF6FF] text-[#2563EB] dark:border-[#9B91FF]/20 dark:bg-[#232645] dark:text-[#A7AAC8]'
                             }`}
                           >
                             {item.isScheduled ? 'Scheduled' : 'Past'}
@@ -879,7 +1076,7 @@ export function CalendarPage() {
                         </div>
 
                         {item.description && (
-                          <p className="line-clamp-2 text-xs leading-relaxed text-[#5C5E78] dark:text-[#A7AAC8]">
+                          <p className="line-clamp-2 break-words text-xs leading-relaxed text-[#2563EB] dark:text-[#A7AAC8]">
                             {item.description}
                           </p>
                         )}
@@ -887,7 +1084,7 @@ export function CalendarPage() {
                         <div className="flex flex-wrap items-center gap-1.5 pt-1">
                           <Link
                             to={`/room/${encodeURIComponent(item.roomId)}`}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-full bg-[#6D5EF5] px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-[#5E4EE6]"
+                            className="inline-flex min-h-8 items-center gap-1 rounded-full bg-[#2563EB] px-3 py-1 text-[11px] font-semibold text-white eco-text-on-solid transition hover:bg-[#1D4ED8] dark:bg-[#6D5EF5] dark:hover:bg-[#5E4EE6]"
                           >
                             <Video className="h-3 w-3" aria-hidden="true" />
                             <span>Open / Join Room</span>
@@ -899,7 +1096,7 @@ export function CalendarPage() {
                             status={copiedRoomId === item.roomId ? 'success' : 'idle'}
                             idleLabel="Copy Invite Link"
                             successLabel="Copied!"
-                            idleIcon={<Copy className="h-3 w-3 text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />}
+                            idleIcon={<Copy className="h-3 w-3 text-[#2563EB] dark:text-[#9B91FF]" aria-hidden="true" />}
                             successDurationMs={2000}
                             onClick={() => void handleCopyInvite(item.roomId)}
                           />
@@ -908,7 +1105,7 @@ export function CalendarPage() {
                             href={gcalUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5C5E78] transition hover:border-[#6D5EF5]/40 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
+                            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-blue-200/80 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8] transition hover:border-[#2563EB]/40 hover:text-[#1D4ED8] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
                           >
                             <ExternalLink className="h-3 w-3" aria-hidden="true" />
                             <span>Add to Google Calendar</span>
@@ -953,82 +1150,161 @@ export function CalendarPage() {
                     description: `Assignee: ${item.assignee}\nMeeting: ${item.meetingTitle}\nRoom: ${roomUrl}`,
                     location: roomUrl,
                   });
+                  const isDone = isDeadlineDone(item);
+                  const isSaving = savingDeadlineIds.has(item.id);
+                  const toggleError = deadlineErrorById.get(item.id);
 
                   return (
                     <article
                       key={item.id}
-                      className="space-y-3 rounded-2xl border border-amber-500/25 bg-white/90 p-4 shadow-xs dark:border-amber-400/28 dark:bg-[#161932]/90"
+                      className={`min-w-0 space-y-3 rounded-2xl border p-4 shadow-xs transition-colors ${
+                        isDone
+                          ? 'border-emerald-500/35 bg-emerald-50/70 dark:border-emerald-400/35 dark:bg-emerald-950/30'
+                          : 'border-amber-500/25 bg-white/90 dark:border-amber-400/28 dark:bg-[#161932]/90'
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <h3 className="font-display truncate text-sm font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
+                          <h3
+                            className={`font-display truncate text-sm font-bold transition-colors ${
+                              isDone
+                                ? 'line-through decoration-emerald-600/60 text-[#2563EB]/75 dark:text-emerald-100/80 dark:decoration-emerald-400/60'
+                                : 'text-[#1D4ED8] dark:text-[#F1F0FB]'
+                            }`}
+                          >
                             {item.title}
                           </h3>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5C5E78] dark:text-[#A7AAC8]">
-                            <span className="inline-flex items-center gap-1">
-                              <UserIcon className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-                              <span>{item.assignee}</span>
+                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#2563EB] dark:text-[#A7AAC8]">
+                            <span className="inline-flex min-w-0 items-center gap-1">
+                              <UserIcon
+                                className={`h-3.5 w-3.5 shrink-0 ${
+                                  isDone
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-amber-600 dark:text-amber-400'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span className="min-w-0 break-words">{item.assignee}</span>
                             </span>
                             <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                              <Clock
+                                className={`h-3.5 w-3.5 ${
+                                  isDone
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-amber-600 dark:text-amber-400'
+                                }`}
+                                aria-hidden="true"
+                              />
                               <span>Due {formatTimeShort(item.dueAt)}</span>
                             </span>
                           </div>
                         </div>
 
-                        <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/12 px-2.5 py-0.5 text-[10px] font-semibold capitalize text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/18 dark:text-amber-200">
-                          Deadline
+                        <span
+                          className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold capitalize ${
+                            isDone
+                              ? 'border-emerald-500/35 bg-emerald-500/14 text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/20 dark:text-emerald-200'
+                              : 'border-amber-500/30 bg-amber-500/12 text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/18 dark:text-amber-200'
+                          }`}
+                        >
+                          {isDone ? 'Completed' : 'Deadline'}
                         </span>
                       </div>
 
-                      <div className="text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
+                      <div className="truncate text-[11px] text-[#2563EB] dark:text-[#A7AAC8]">
                         From:{' '}
                         <Link
                           to={`/room/${encodeURIComponent(item.roomId)}`}
-                          className="font-semibold text-[#6D5EF5] hover:underline dark:text-[#A9A0FF]"
+                          className="font-semibold text-[#2563EB] hover:underline dark:text-[#A9A0FF]"
                         >
                           {item.meetingTitle}
                         </Link>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <a
-                          href={gcalDeadlineUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-8 items-center gap-1 rounded-full border border-indigo-200/80 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5C5E78] transition hover:border-[#6D5EF5]/40 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
-                        >
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                          <span>Add to Google Calendar</span>
-                        </a>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <a
+                            href={gcalDeadlineUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-blue-200/80 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8] transition hover:border-[#2563EB]/40 hover:text-[#1D4ED8] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]"
+                          >
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            <span>Add to Google Calendar</span>
+                          </a>
 
-                        <ProgressButton
-                          variant="outline"
-                          size="sm"
-                          status={downloadedIcsId === item.id ? 'success' : 'idle'}
-                          idleLabel=".ics"
-                          successLabel="Saved!"
-                          idleIcon={<Download className="h-3 w-3" aria-hidden="true" />}
-                          successDurationMs={1800}
-                          onClick={() =>
-                            handleDownloadIcs(item.id, {
-                              title: `[Deadline] ${item.title}`,
-                              start: item.dueAt,
-                              end: deadlineEnd,
-                              description: `Assignee: ${item.assignee}\nMeeting: ${item.meetingTitle}\nRoom: ${roomUrl}`,
-                              location: roomUrl,
-                              filename: `deadline-${item.title}`,
-                            })
-                          }
-                        />
+                          <ProgressButton
+                            variant="outline"
+                            size="sm"
+                            status={downloadedIcsId === item.id ? 'success' : 'idle'}
+                            idleLabel=".ics"
+                            successLabel="Saved!"
+                            idleIcon={<Download className="h-3 w-3" aria-hidden="true" />}
+                            successDurationMs={1800}
+                            onClick={() =>
+                              handleDownloadIcs(item.id, {
+                                title: `[Deadline] ${item.title}`,
+                                start: item.dueAt,
+                                end: deadlineEnd,
+                                description: `Assignee: ${item.assignee}\nMeeting: ${item.meetingTitle}\nRoom: ${roomUrl}`,
+                                location: roomUrl,
+                                filename: `deadline-${item.title}`,
+                              })
+                            }
+                          />
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          aria-busy={isSaving}
+                          aria-pressed={isDone}
+                          onClick={() => void handleToggleDeadlineDone(item)}
+                          className={`ml-auto inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                            isDone
+                              ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-800 hover:bg-emerald-500/20 dark:border-emerald-400/35 dark:bg-emerald-500/20 dark:text-emerald-200 dark:hover:bg-emerald-500/30'
+                              : 'border-[#2563EB]/28 bg-[#EFF6FF] text-[#1D4ED8] hover:border-[#2563EB]/50 hover:bg-[#DBEAFE] dark:border-[#9B91FF]/30 dark:bg-[#232049] dark:text-[#D5D0FF] dark:hover:border-[#9B91FF]/55 dark:hover:bg-[#2C285A]'
+                          }`}
+                        >
+                          {isSaving ? (
+                            <>
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                              <span>{isDone ? 'Saving…' : 'Saving…'}</span>
+                            </>
+                          ) : isDone ? (
+                            <>
+                              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                              <span>Completed &middot; Undo</span>
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Mark as Done</span>
+                            </>
+                          )}
+                        </button>
                       </div>
+
+                      {toggleError && (
+                        <div
+                          role="alert"
+                          className="flex items-start gap-1.5 rounded-xl border border-rose-500/25 bg-rose-50/90 px-3 py-2 text-[11px] text-rose-900 dark:border-rose-400/30 dark:bg-rose-500/15 dark:text-rose-200"
+                        >
+                          <AlertCircle
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-300"
+                            aria-hidden="true"
+                          />
+                          <span>{toggleError}</span>
+                        </div>
+                      )}
                     </article>
                   );
                 })
               )}
-              </SkeletonHandoff>
-            </div>
-          </aside>
+                </SkeletonHandoff>
+              </div>
+            </aside>
+          </div>
         </div>
       </main>
 
@@ -1060,18 +1336,18 @@ export function CalendarPage() {
           }
           pressedOutsideRef.current = false;
         }}
-        className={`${modalClosing ? 'eco-origin-exit' : modalOpen ? 'eco-origin-enter' : ''} m-auto w-[min(94vw,32rem)] max-h-[90dvh] overflow-y-auto rounded-[28px] border border-[#6D5EF5]/18 bg-[#F9FAFF]/95 p-0 text-[#1C1B33] shadow-[0_28px_70px_-16px_rgba(28,27,51,0.28)] backdrop-blur-2xl dark:border-[#9B91FF]/22 dark:bg-[#121428]/96 dark:text-[#F1F0FB] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.72)]`}
+        className={`${modalClosing ? 'eco-origin-exit' : modalOpen ? 'eco-origin-enter' : ''} m-auto w-[min(94vw,32rem)] max-h-[90dvh] overflow-y-auto rounded-[28px] border border-[#2563EB]/18 bg-[#F8FBFF]/95 p-0 text-[#1D4ED8] shadow-[0_28px_70px_-16px_rgba(30,58,138,0.22)] backdrop-blur-2xl dark:border-[#9B91FF]/22 dark:bg-[#121428]/96 dark:text-[#F1F0FB] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.72)]`}
       >
         <form onSubmit={handleScheduleSubmit} className="flex flex-col">
-          <div className="flex items-center justify-between border-b border-[#6D5EF5]/12 bg-white/85 px-6 py-4 dark:border-[#9B91FF]/14 dark:bg-[#161932]/90">
-            <h1 id="schedule-modal-title" className="font-display text-lg font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
+          <div className="flex items-center justify-between border-b border-[#2563EB]/12 bg-white/85 px-6 py-4 dark:border-[#9B91FF]/14 dark:bg-[#161932]/90">
+            <h1 id="schedule-modal-title" className="font-display text-lg font-bold text-[#1D4ED8] dark:text-[#F1F0FB]">
               Schedule Meeting
             </h1>
             <button
               type="button"
               onClick={closeScheduleModal}
               aria-label="Close schedule meeting dialog"
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#6D5EF5]/18 bg-white text-[#5C5E78] hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1F2240] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#2563EB]/18 bg-white text-[#2563EB] hover:text-[#1D4ED8] dark:border-[#9B91FF]/22 dark:bg-[#1F2240] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1089,7 +1365,7 @@ export function CalendarPage() {
             )}
 
             <div className="space-y-1.5">
-              <label htmlFor="sched-title" className="block text-xs font-semibold text-[#5C5E78] dark:text-[#A7AAC8]">
+              <label htmlFor="sched-title" className="block text-xs font-semibold text-[#1D4ED8] dark:text-[#A7AAC8]">
                 Title
               </label>
               <input
@@ -1101,13 +1377,13 @@ export function CalendarPage() {
                 onChange={(e) => setSchedTitle(e.target.value)}
                 placeholder="e.g., Q1 Roadmap Alignment"
                 maxLength={120}
-                className="w-full rounded-xl border border-[#6D5EF5]/20 bg-white px-3.5 py-2.5 text-sm text-[#1C1B33] placeholder:text-[#8B8FA8] dark:border-[#9B91FF]/22 dark:bg-[#0F1121] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2]"
+                className="w-full rounded-xl border border-[#2563EB]/20 bg-white px-3.5 py-2.5 text-sm text-[#1D4ED8] placeholder:text-[#6482AD] dark:border-[#9B91FF]/22 dark:bg-[#0F1121] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2]"
               />
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label htmlFor="sched-date" className="block text-xs font-semibold text-[#5C5E78] dark:text-[#A7AAC8]">
+                <label htmlFor="sched-date" className="block text-xs font-semibold text-[#1D4ED8] dark:text-[#A7AAC8]">
                   Date
                 </label>
                 <input
@@ -1116,12 +1392,12 @@ export function CalendarPage() {
                   required
                   value={schedDate}
                   onChange={(e) => setSchedDate(e.target.value)}
-                  className="w-full rounded-xl border border-[#6D5EF5]/20 bg-white px-3.5 py-2 text-sm text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#0F1121] dark:text-[#F1F0FB]"
+                  className="w-full rounded-xl border border-[#2563EB]/20 bg-white px-3.5 py-2 text-sm text-[#1D4ED8] dark:border-[#9B91FF]/22 dark:bg-[#0F1121] dark:text-[#F1F0FB]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="sched-time" className="block text-xs font-semibold text-[#5C5E78] dark:text-[#A7AAC8]">
+                <label htmlFor="sched-time" className="block text-xs font-semibold text-[#1D4ED8] dark:text-[#A7AAC8]">
                   Start Time
                 </label>
                 <input
@@ -1130,13 +1406,13 @@ export function CalendarPage() {
                   required
                   value={schedTime}
                   onChange={(e) => setSchedTime(e.target.value)}
-                  className="w-full rounded-xl border border-[#6D5EF5]/20 bg-white px-3.5 py-2 text-sm text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#0F1121] dark:text-[#F1F0FB]"
+                  className="w-full rounded-xl border border-[#2563EB]/20 bg-white px-3.5 py-2 text-sm text-[#1D4ED8] dark:border-[#9B91FF]/22 dark:bg-[#0F1121] dark:text-[#F1F0FB]"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-xs font-semibold text-[#5C5E78] dark:text-[#A7AAC8]">
+              <span className="block text-xs font-semibold text-[#1D4ED8] dark:text-[#A7AAC8]">
                 Duration
               </span>
               <div className="grid grid-cols-4 gap-2">
@@ -1148,8 +1424,8 @@ export function CalendarPage() {
                     onClick={() => setSchedDuration(mins)}
                     className={`min-h-9 cursor-pointer rounded-xl border text-xs font-semibold transition ${
                       schedDuration === mins
-                        ? 'border-[#6D5EF5] bg-[#6D5EF5] text-white'
-                        : 'border-[#6D5EF5]/18 bg-white text-[#5C5E78] hover:border-[#6D5EF5]/35 hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]'
+                        ? 'border-[#2563EB] bg-[#2563EB] text-white eco-text-on-solid dark:border-[#6D5EF5] dark:bg-[#6D5EF5]'
+                        : 'border-[#2563EB]/18 bg-white text-[#2563EB] hover:border-[#2563EB]/35 hover:text-[#1D4ED8] dark:border-[#9B91FF]/22 dark:bg-[#191C34] dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/45 dark:hover:text-[#F1F0FB]'
                     }`}
                   >
                     {mins} min
@@ -1161,9 +1437,9 @@ export function CalendarPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="sched-description"
-                className="block text-xs font-semibold text-[#5C5E78] dark:text-[#A7AAC8]"
+                className="block text-xs font-semibold text-[#1D4ED8] dark:text-[#A7AAC8]"
               >
-                Agenda / Description <span className="text-[#8B8FA8] dark:text-[#7C80A2]">(optional)</span>
+                Agenda / Description <span className="text-[#6482AD] dark:text-[#7C80A2]">(optional)</span>
               </label>
               <textarea
                 id="sched-description"
@@ -1172,17 +1448,17 @@ export function CalendarPage() {
                 onChange={(e) => setSchedDescription(e.target.value)}
                 placeholder="Topics, links, or preparation notes…"
                 maxLength={500}
-                className="w-full rounded-xl border border-[#6D5EF5]/20 bg-white px-3.5 py-2 text-sm text-[#1C1B33] placeholder:text-[#8B8FA8] dark:border-[#9B91FF]/22 dark:bg-[#0F1121] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2]"
+                className="w-full rounded-xl border border-[#2563EB]/20 bg-white px-3.5 py-2 text-sm text-[#1D4ED8] placeholder:text-[#6482AD] dark:border-[#9B91FF]/22 dark:bg-[#0F1121] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2]"
               />
             </div>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="sched-invitees"
-                className="block text-xs font-semibold text-[#5C5E78] dark:text-[#A7AAC8]"
+                className="block text-xs font-semibold text-[#1D4ED8] dark:text-[#A7AAC8]"
               >
                 Invitee Emails{' '}
-                <span className="text-[#8B8FA8] dark:text-[#7C80A2]">(optional, comma-separated)</span>
+                <span className="text-[#6482AD] dark:text-[#7C80A2]">(optional, comma-separated)</span>
               </label>
               <input
                 id="sched-invitees"
@@ -1190,16 +1466,16 @@ export function CalendarPage() {
                 value={schedInvitees}
                 onChange={(e) => setSchedInvitees(e.target.value)}
                 placeholder="alice@example.com, bob@example.com"
-                className="w-full rounded-xl border border-[#6D5EF5]/20 bg-white px-3.5 py-2 text-sm text-[#1C1B33] placeholder:text-[#8B8FA8] dark:border-[#9B91FF]/22 dark:bg-[#0F1121] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2]"
+                className="w-full rounded-xl border border-[#2563EB]/20 bg-white px-3.5 py-2 text-sm text-[#1D4ED8] placeholder:text-[#6482AD] dark:border-[#9B91FF]/22 dark:bg-[#0F1121] dark:text-[#F1F0FB] dark:placeholder:text-[#7C80A2]"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-[#6D5EF5]/12 bg-white/80 px-6 py-4 dark:border-[#9B91FF]/14 dark:bg-[#161932]/85">
+          <div className="flex items-center justify-end gap-2.5 border-t border-[#2563EB]/12 bg-white/80 px-6 py-4 dark:border-[#9B91FF]/14 dark:bg-[#161932]/85">
             <button
               type="button"
               onClick={closeScheduleModal}
-              className="min-h-10 cursor-pointer rounded-full border border-[#6D5EF5]/18 bg-white px-4 py-2 text-xs font-semibold text-[#5C5E78] hover:text-[#1C1B33] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]"
+              className="min-h-10 cursor-pointer rounded-full border border-[#2563EB]/18 bg-white px-4 py-2 text-xs font-semibold text-[#1D4ED8] hover:text-[#1D4ED8] dark:border-[#9B91FF]/22 dark:bg-[#1E2240] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]"
             >
               Cancel
             </button>

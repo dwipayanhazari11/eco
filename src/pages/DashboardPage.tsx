@@ -14,6 +14,7 @@ import { generateRoomId, parseRoomIdInput } from '../lib/roomUtils';
 import { EcoLogo } from '../components/EcoLogo';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { RippleHalo } from '../components/RippleHalo';
+import { MagneticButton } from '../components/MagneticButton';
 import { ProgressButton, type ProgressButtonStatus } from '../components/motion';
 
 function formatLiveClock(date: Date): string {
@@ -132,30 +133,30 @@ export function DashboardPage() {
     .join('');
 
   return (
-    <div className="eco-canvas-bg relative flex min-h-dvh flex-col overflow-x-clip text-[#0B0E26] dark:text-[#FFFFFF]">
-      {/* Fixed blue + purple ambient aurora washes & ultra-faint dark starlight (zero grid lines, zero orange) */}
+    <div className="eco-canvas-bg relative flex min-h-dvh flex-col overflow-x-clip text-[#1D4ED8] dark:text-[#FFFFFF]">
+      {/* Fixed sky + royal-blue ambient glow washes & ultra-faint dark starlight */}
       <div aria-hidden="true" className="eco-aurora-layer" />
       <div aria-hidden="true" className="eco-starlight" />
       <div aria-hidden="true" className="eco-grain pointer-events-none fixed inset-0 z-0" />
 
       {/* Seamless Translucent Top Bar */}
-      <header className="relative z-10 border-b border-[rgba(79,70,229,0.14)] bg-white/32 backdrop-blur-md dark:border-[rgba(180,190,255,0.12)] dark:bg-[rgba(10,12,26,0.68)]">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3.5 sm:px-8">
+      <header className="relative z-10 border-b border-blue-100/85 bg-white/60 backdrop-blur-md dark:border-[rgba(180,190,255,0.12)] dark:bg-[rgba(10,12,26,0.68)]">
+        <div className="mx-auto flex min-h-[42px] w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3.5 sm:px-8">
           <EcoLogo size="md" />
 
           <div className="flex flex-wrap items-center gap-3">
             <time
               dateTime={now.toISOString()}
-              className="hidden text-sm font-medium text-[#5C5E78] tabular-nums sm:inline-block dark:text-[#A7AAC8]"
+              className="hidden text-sm font-medium text-[#2563EB] tabular-nums sm:inline-block dark:text-[#A7AAC8]"
             >
               {formatLiveClock(now)}
             </time>
 
             <Link
               to="/calendar"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#6D5EF5]/18 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#1C1B33] shadow-xs transition hover:border-[#6D5EF5]/40 hover:bg-white hover:text-[#6D5EF5] dark:border-[#9B91FF]/24 dark:bg-[#181B33]/85 dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45 dark:hover:bg-[#1E2240] dark:hover:text-[#C5BFFF]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-blue-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-[#1D4ED8] shadow-xs transition hover:border-[#2563EB]/45 hover:bg-white hover:text-[#2563EB] dark:border-[#9B91FF]/24 dark:bg-[#181B33]/85 dark:text-[#F1F0FB] dark:hover:border-[#9B91FF]/45 dark:hover:bg-[#1E2240] dark:hover:text-[#C5BFFF]"
             >
-              <Calendar className="h-3.5 w-3.5 text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />
+              <Calendar className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#9B91FF]" aria-hidden="true" />
               <span>Calendar</span>
             </Link>
 
@@ -168,22 +169,22 @@ export function DashboardPage() {
                   alt={user.displayName ? `${user.displayName} avatar` : 'User avatar'}
                   referrerPolicy="no-referrer"
                   onError={() => setAvatarFailed(true)}
-                  className="h-7 w-7 rounded-full object-cover ring-1 ring-[#6D5EF5]/20 dark:ring-[#9B91FF]/30"
+                  className="h-7 w-7 rounded-full object-cover ring-1 ring-[#2563EB]/20 dark:ring-[#9B91FF]/30"
                 />
               ) : (
                 <div
                   aria-hidden="true"
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#6D5EF5]/15 text-xs font-semibold text-[#6D5EF5] dark:bg-[#6D5EF5]/25 dark:text-[#C5BFFF]"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFF6FF] text-xs font-semibold text-[#1D4ED8] dark:bg-[#6D5EF5]/25 dark:text-[#C5BFFF]"
                 >
                   {initials || 'U'}
                 </div>
               )}
 
               <div className="min-w-0 text-left">
-                <p className="max-w-[140px] truncate text-xs font-semibold text-[#1C1B33] dark:text-[#F1F0FB]">
+                <p className="max-w-[140px] truncate text-xs font-semibold text-[#1D4ED8] dark:text-[#F1F0FB]">
                   {user?.displayName || 'ECO User'}
                 </p>
-                <p className="max-w-[140px] truncate text-[11px] text-[#5C5E78] dark:text-[#A7AAC8]">
+                <p className="max-w-[140px] truncate text-[11px] text-[#2563EB] dark:text-[#A7AAC8]">
                   {user?.email}
                 </p>
               </div>
@@ -193,7 +194,7 @@ export function DashboardPage() {
               type="button"
               onClick={handleLogout}
               disabled={loggingOut}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#6D5EF5]/16 bg-white/80 px-3.5 py-1.5 text-xs font-medium text-[#5C5E78] transition hover:border-[#6D5EF5]/35 hover:bg-white hover:text-[#1C1B33] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#9B91FF]/22 dark:bg-[#181B33]/80 dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/42 dark:hover:bg-[#1E2240] dark:hover:text-[#F1F0FB]"
+              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-blue-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-medium text-[#2563EB] transition hover:border-[#2563EB]/40 hover:bg-white hover:text-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#9B91FF]/22 dark:bg-[#181B33]/80 dark:text-[#A7AAC8] dark:hover:border-[#9B91FF]/42 dark:hover:bg-[#1E2240] dark:hover:text-[#F1F0FB]"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{loggingOut ? 'Signing out…' : 'Logout'}</span>
@@ -202,37 +203,76 @@ export function DashboardPage() {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-6 py-12 sm:px-8 lg:py-16">
-        {/* Centered Hero */}
+      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-start px-6 pt-10 pb-12 text-center sm:px-8 sm:pt-[clamp(5.25rem,11.5dvh,7.25rem)] sm:pb-14">
+        {/* Top-Anchored Hero (coords locked to /) */}
         <section
           aria-labelledby="dashboard-hero-heading"
-          className="flex w-full max-w-2xl flex-col items-center space-y-8 text-center"
+          className="flex w-full max-w-2xl flex-col items-center text-center"
         >
-          <div className="space-y-4">
+          <div>
             <h1
               id="dashboard-hero-heading"
-              className="font-display text-4xl leading-[1.1] font-extrabold tracking-[-0.03em] text-[#0B0E26] sm:text-5xl dark:text-[#FFFFFF]"
+              className="eco-gradient-heading font-display -mb-1 pb-1 text-4xl leading-[1.1] font-extrabold tracking-[-0.03em] sm:text-5xl"
             >
-              Video calls that{' '}
-              <span className="bg-gradient-to-r from-[#2563EB] via-[#6D5EF5] to-[#8B5CF6] bg-clip-text text-transparent dark:from-[#60A5FA] dark:via-[#8F82FF] dark:to-[#C4B5FD]">
-                finish the work.
-              </span>
+              From spoken words to{' '}
+              <br className="hidden sm:block" /> signed-off tasks.
             </h1>
-            <p className="mx-auto max-w-xl text-base leading-relaxed text-[#373E63] sm:text-lg dark:text-[#B1B8D6]">
-              Start a meeting room in one click or paste an invite code. ECO captures live
-              notes and turns discussions into assigned task sheets automatically.
+            <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[#2563EB] sm:text-lg dark:text-[#B1B8D6]">
+              No more post-meeting chaos.
             </p>
           </div>
 
-          <div className="w-full max-w-md space-y-5 text-left">
-            {/* Optional Meeting Title + New Meeting Form */}
-            <form onSubmit={handleHostMeeting} className="space-y-3.5">
+          {/* Primary CTA anchored immediately below subtitle at exact same (x, y) & ring dimensions as / */}
+          <form
+            onSubmit={handleHostMeeting}
+            className="mt-6 flex w-full flex-col items-center sm:mt-7"
+          >
+            <MagneticButton
+              disabled={creating || createStatus === 'loading'}
+              className="justify-center"
+            >
+              {({ targetRef, surfaceRef, contentRef, ringRef, surfaceStyle, contentStyle, ringStyle }) => (
+                <RippleHalo
+                  variant="hero"
+                  ctaContainerRef={targetRef}
+                  ringRef={ringRef}
+                  ringStyle={ringStyle}
+                >
+                  <div
+                    ref={surfaceRef}
+                    style={surfaceStyle}
+                    className="inline-flex overflow-visible"
+                  >
+                    <ProgressButton
+                      type="submit"
+                      variant="primary"
+                      size="lg"
+                      status={createStatus}
+                      idleLabel="New meeting"
+                      loadingLabel="Creating room…"
+                      successLabel="Room ready!"
+                      errorLabel="Try again"
+                      idleIcon={<Video className="h-4 w-4" aria-hidden="true" />}
+                      successDurationMs={1200}
+                      contentRef={contentRef}
+                      contentStyle={contentStyle}
+                      className={`min-h-12 min-w-[204px] px-7 py-3 text-sm sm:min-h-[52px] sm:min-w-[212px] sm:px-8 sm:text-[15px] ${
+                        createStatus === 'idle' ? 'eco-cta-pill' : ''
+                      }`}
+                    />
+                  </div>
+                </RippleHalo>
+              )}
+            </MagneticButton>
+
+            {/* Optional Meeting Title below outer halo rings with generous pull clearance */}
+            <div className="mt-5 w-full max-w-md space-y-3 text-left sm:mt-6">
               <div className="space-y-1.5">
                 <label
                   htmlFor="meeting-title-input"
-                  className="block text-xs font-medium text-[#373E63] dark:text-[#B1B8D6]"
+                  className="block text-xs font-medium text-[#2563EB] dark:text-[#B1B8D6]"
                 >
-                  Meeting title <span className="text-[#646B8E] dark:text-[#7C84AA]">(optional)</span>
+                  Meeting title <span className="text-[#6482AD] dark:text-[#7C84AA]">(optional)</span>
                 </label>
                 <input
                   id="meeting-title-input"
@@ -244,7 +284,7 @@ export function DashboardPage() {
                   }}
                   placeholder="e.g., Weekly Product Sync"
                   maxLength={120}
-                  className="w-full rounded-2xl border border-[rgba(79,70,229,0.22)] bg-white/88 px-4 py-2.5 text-sm text-[#0B0E26] placeholder:text-[#646B8E] shadow-[0_6px_20px_-10px_rgba(79,70,229,0.18)] backdrop-blur-md transition focus:border-[#4F46E5] focus:bg-white dark:border-[#9B91FF]/22 dark:bg-[#13162B]/90 dark:text-[#FFFFFF] dark:placeholder:text-[#7C84AA] dark:focus:border-[#9B91FF] dark:focus:bg-[#181B35]"
+                  className="w-full rounded-2xl border border-blue-200 bg-white/92 px-4 py-2.5 text-sm text-[#1D4ED8] placeholder:text-[#6482AD] shadow-[0_6px_20px_-10px_rgba(37,99,235,0.14)] backdrop-blur-md transition focus:border-[#2563EB] focus:bg-white dark:border-[#9B91FF]/22 dark:bg-[#13162B]/90 dark:text-[#FFFFFF] dark:placeholder:text-[#7C84AA] dark:focus:border-[#9B91FF] dark:focus:bg-[#181B35]"
                 />
               </div>
 
@@ -260,84 +300,64 @@ export function DashboardPage() {
                   <span>{createError}</span>
                 </div>
               )}
+            </div>
+          </form>
 
-              <div className="flex justify-center pt-1">
-                <RippleHalo variant="subtle">
-                  <ProgressButton
-                    type="submit"
-                    variant="primary"
-                    size="lg"
-                    status={createStatus}
-                    idleLabel="New meeting"
-                    loadingLabel="Creating room…"
-                    successLabel="Room ready!"
-                    errorLabel="Try again"
-                    idleIcon={<Video className="h-4 w-4" aria-hidden="true" />}
-                    successDurationMs={1200}
-                    className={`w-full sm:w-auto sm:min-w-48 ${
-                      createStatus === 'idle' ? 'eco-cta-pill' : ''
-                    }`}
-                  />
-                </RippleHalo>
-              </div>
-            </form>
-
-            {/* Inline Enter Code or Link + Join Button */}
-            <form
-              onSubmit={handleJoinMeeting}
-              noValidate
-              className="space-y-1.5 pt-1"
-            >
-              <label htmlFor="join-room-input" className="visually-hidden">
-                Enter a code or link
-              </label>
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <Keyboard
-                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#8B8FA8] dark:text-[#7C80A2]"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id="join-room-input"
-                    type="text"
-                    value={joinInput}
-                    onChange={(e) => {
-                      setJoinInput(e.target.value);
-                      if (joinError) setJoinError(null);
-                      if (joinStatus !== 'idle') setJoinStatus('idle');
-                    }}
-                    aria-invalid={joinError ? 'true' : undefined}
-                    aria-describedby={joinError ? 'join-room-error' : undefined}
-                    placeholder="Enter a code or link"
-                    className="w-full rounded-full border border-[rgba(79,70,229,0.22)] bg-white/88 py-3 pr-4 pl-10 text-sm text-[#0B0E26] placeholder:text-[#646B8E] shadow-[0_6px_20px_-10px_rgba(79,70,229,0.18)] backdrop-blur-md transition focus:border-[#4F46E5] focus:bg-white dark:border-[#9B91FF]/22 dark:bg-[#13162B]/90 dark:text-[#FFFFFF] dark:placeholder:text-[#7C84AA] dark:focus:border-[#9B91FF] dark:focus:bg-[#181B35]"
-                  />
-                </div>
-                <ProgressButton
-                  type="submit"
-                  variant={joinInput.trim() ? 'soft' : 'ghost'}
-                  size="md"
-                  status={joinStatus}
-                  idleLabel="Join"
-                  loadingLabel="Joining…"
-                  successLabel="Joining!"
-                  errorLabel="Invalid"
-                  successDurationMs={1000}
-                  className="min-h-11 px-5 text-sm"
+          {/* Inline Enter Code or Link + Join Button */}
+          <form
+            onSubmit={handleJoinMeeting}
+            noValidate
+            className="mt-4 w-full max-w-md space-y-1.5 pt-1 text-left"
+          >
+            <label htmlFor="join-room-input" className="visually-hidden">
+              Enter a code or link
+            </label>
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Keyboard
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6482AD] dark:text-[#7C80A2]"
+                  aria-hidden="true"
+                />
+                <input
+                  id="join-room-input"
+                  type="text"
+                  value={joinInput}
+                  onChange={(e) => {
+                    setJoinInput(e.target.value);
+                    if (joinError) setJoinError(null);
+                    if (joinStatus !== 'idle') setJoinStatus('idle');
+                  }}
+                  aria-invalid={joinError ? 'true' : undefined}
+                  aria-describedby={joinError ? 'join-room-error' : undefined}
+                  placeholder="Enter a code or link"
+                  className="w-full rounded-full border border-blue-200 bg-white/92 py-3 pr-4 pl-10 text-sm text-[#1D4ED8] placeholder:text-[#6482AD] shadow-[0_6px_20px_-10px_rgba(37,99,235,0.14)] backdrop-blur-md transition focus:border-[#2563EB] focus:bg-white dark:border-[#9B91FF]/22 dark:bg-[#13162B]/90 dark:text-[#FFFFFF] dark:placeholder:text-[#7C84AA] dark:focus:border-[#9B91FF] dark:focus:bg-[#181B35]"
                 />
               </div>
+              <ProgressButton
+                type="submit"
+                variant={joinInput.trim() ? 'soft' : 'ghost'}
+                size="md"
+                status={joinStatus}
+                idleLabel="Join"
+                loadingLabel="Joining…"
+                successLabel="Joining!"
+                errorLabel="Invalid"
+                successDurationMs={1000}
+                className="min-h-11 px-5 text-sm"
+              />
+            </div>
 
-              {joinError && (
-                <p
-                  id="join-room-error"
-                  role="alert"
-                  className="flex items-center gap-1.5 pt-1 pl-2 text-xs text-rose-700 dark:text-rose-300"
-                >
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{joinError}</span>
-                </p>
-              )}
-            </form>
-          </div>
+            {joinError && (
+              <p
+                id="join-room-error"
+                role="alert"
+                className="flex items-center gap-1.5 pt-1 pl-2 text-xs text-rose-700 dark:text-rose-300"
+              >
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{joinError}</span>
+              </p>
+            )}
+          </form>
         </section>
       </main>
     </div>

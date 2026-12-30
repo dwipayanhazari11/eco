@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { EcoLogo } from '../components/EcoLogo';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { RippleHalo } from '../components/RippleHalo';
+import { MagneticButton } from '../components/MagneticButton';
 import { PillGlideTabs } from '../components/motion';
 
 type LandingNavTab = 'home' | 'calendar' | 'features';
@@ -110,15 +111,16 @@ export function LandingPage() {
   };
 
   return (
-    <div className="eco-canvas-bg relative flex min-h-dvh flex-col overflow-x-clip text-[#0B0E26] dark:text-[#FFFFFF]">
-      {/* Fixed blue + purple ambient aurora washes & ultra-faint dark starlight (zero grid lines, zero orange) */}
+    <div className="eco-canvas-bg relative flex min-h-dvh flex-col overflow-x-clip text-[#1D4ED8] dark:text-[#FFFFFF]">
+      {/* Fixed sky + royal-blue ambient glow washes & ultra-faint dark starlight */}
       <div aria-hidden="true" className="eco-aurora-layer" />
       <div aria-hidden="true" className="eco-starlight" />
       <div aria-hidden="true" className="eco-grain pointer-events-none fixed inset-0 z-0" />
 
-      {/* Floating Minimal Header */}
-      <header className="relative z-20 mx-auto w-full max-w-6xl px-5 pt-5 sm:px-8 sm:pt-6">
-        <div className="flex items-center justify-between gap-3 md:grid md:grid-cols-[1fr_auto_1fr]">
+      {/* Floating Minimal Header (height & horizontal container locked to Dashboard header) */}
+      <header className="relative z-20 border-b border-transparent">
+        <div className="mx-auto w-full max-w-6xl px-6 py-3.5 sm:px-8">
+          <div className="flex min-h-[42px] items-center justify-between gap-3 md:grid md:grid-cols-[1fr_auto_1fr]">
           {/* Left: Brand Lockup */}
           <div className="flex items-center justify-start">
             <EcoLogo size="md" />
@@ -158,7 +160,7 @@ export function LandingPage() {
         </div>
 
         {/* Compact Centered Pill Nav (mobile) */}
-        <div className="mt-4 flex justify-center md:hidden">
+        <div className="mt-3 flex justify-center md:hidden">
           <PillGlideTabs<LandingNavTab>
             ariaLabel="Primary navigation"
             value={activeNav}
@@ -171,62 +173,85 @@ export function LandingPage() {
             ]}
           />
         </div>
+        </div>
       </header>
 
-      {/* Centered Hero Stage */}
-      <main className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 pt-14 pb-20 text-center sm:px-8 sm:pt-20 sm:pb-28">
+      {/* Top-Anchored Hero Stage (coords locked to /dashboard) */}
+      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-start px-6 pt-10 pb-4 text-center sm:px-8 sm:pt-[clamp(5.25rem,11.5dvh,7.25rem)] sm:pb-5">
         <motion.section
           aria-labelledby="hero-heading"
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="flex w-full flex-col items-center"
+          initial={prefersReducedMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          className="flex w-full max-w-2xl flex-col items-center text-center"
         >
           <h1
             id="hero-heading"
-            className="font-display max-w-3xl text-4xl leading-[1.06] font-extrabold tracking-[-0.03em] text-[#0B0E26] sm:text-5xl lg:text-[4rem] dark:text-[#FFFFFF]"
+            className="eco-gradient-heading font-display -mb-1 pb-1 text-4xl leading-[1.1] font-extrabold tracking-[-0.03em] sm:text-5xl"
           >
-            Video calls that finish the work.
+            From spoken words to
+            <br className="hidden sm:block" /> signed-off tasks.
           </h1>
 
-          <p className="mt-5 max-w-lg text-base leading-relaxed text-[#373E63] sm:text-lg dark:text-[#B1B8D6]">
-            Start a room in one click. Notes and task sheets build themselves.
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-[#2563EB] sm:text-lg dark:text-[#B1B8D6]">
+            No more post-meeting chaos.
           </p>
 
           {isRoomRedirect && (
-            <div className="eco-glass mt-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs text-[#4C3ED8] dark:text-[#D5D0FF]">
+            <div className="eco-glass mt-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs text-[#2563EB] dark:text-[#D5D0FF]">
               <span>
                 Destination room:{' '}
-                <code className="font-mono font-semibold text-[#0E1020] dark:text-[#FFFFFF]">
+                <code className="font-mono font-semibold text-[#1D4ED8] dark:text-[#FFFFFF]">
                   {redirectTarget.replace('/room/', '')}
                 </code>
               </span>
-              <ArrowRight className="h-3.5 w-3.5 text-[#6D5EF5] dark:text-[#8F82FF]" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#8F82FF]" aria-hidden="true" />
             </div>
           )}
 
           {/* Concentric Stadium-Pill Ripple Halo framing the primary CTA */}
-          <div className="mt-8 sm:mt-10">
-            <RippleHalo variant="hero">
-              <button
-                type="button"
-                onClick={() => void handleGoogleSignIn()}
-                disabled={signingIn || loading}
-                className="eco-cta-pill inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-7 py-3 text-sm font-semibold text-white whitespace-nowrap transition-[transform,box-shadow,background] duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65 sm:min-h-[52px] sm:px-8 sm:text-[15px]"
-              >
-                {signingIn || loading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>{loading ? 'Checking session…' : 'Signing in…'}</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Get started</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </>
-                )}
-              </button>
-            </RippleHalo>
+          <div className="mt-6 sm:mt-7">
+            <MagneticButton disabled={signingIn || loading}>
+              {({ targetRef, surfaceRef, contentRef, ringRef, surfaceStyle, contentStyle, ringStyle }) => (
+                <RippleHalo
+                  variant="hero"
+                  ctaContainerRef={targetRef}
+                  ringRef={ringRef}
+                  ringStyle={ringStyle}
+                >
+                  <div
+                    ref={surfaceRef}
+                    style={surfaceStyle}
+                    className="inline-flex overflow-visible"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void handleGoogleSignIn()}
+                      disabled={signingIn || loading}
+                      className="eco-cta-pill inline-flex min-h-12 min-w-[204px] cursor-pointer items-center justify-center rounded-full px-7 py-3 text-sm font-semibold text-white whitespace-nowrap transition-[box-shadow,background,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-65 sm:min-h-[52px] sm:min-w-[212px] sm:px-8 sm:text-[15px]"
+                    >
+                      <span
+                        ref={contentRef}
+                        style={contentStyle}
+                        className="inline-flex items-center justify-center gap-2"
+                      >
+                        {signingIn || loading ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            <span>{loading ? 'Checking session…' : 'Signing in…'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>Get started</span>
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                          </>
+                        )}
+                      </span>
+                    </button>
+                  </div>
+                </RippleHalo>
+              )}
+            </MagneticButton>
           </div>
 
           {error && (
@@ -248,33 +273,33 @@ export function LandingPage() {
       <section
         id="eco-features"
         aria-labelledby="features-heading"
-        className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-8 px-6 pb-20 sm:px-8 sm:pb-24"
+        className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-8 px-6 pb-6 sm:px-8 sm:pb-6"
       >
-        <div className="mb-8 text-center">
+        <div className="mb-4 text-center">
           <h2
             id="features-heading"
-            className="font-display text-2xl font-bold tracking-tight text-[#0B0E26] sm:text-3xl dark:text-[#FFFFFF]"
+            className="font-display text-xl font-bold tracking-tight text-[#1D4ED8] md:text-2xl dark:text-[#FFFFFF]"
           >
             Built for meetings that ship.
           </h2>
-          <p className="mx-auto mt-2 max-w-lg text-sm text-[#373E63] dark:text-[#B1B8D6]">
+          <p className="mx-auto mt-1 max-w-lg text-xs text-[#2563EB] sm:text-sm dark:text-[#B1B8D6]">
             Every call stays organized from hello to follow-through.
           </p>
         </div>
 
-        <div className="grid gap-4 sm:gap-5 md:grid-cols-3">
+        <div className="grid gap-3.5 sm:gap-4 md:grid-cols-3">
           {FEATURES.map(({ title, description, icon: Icon }) => (
             <article
               key={title}
-              className="eco-glass flex flex-col gap-3 rounded-3xl p-6 transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none"
+              className="eco-glass flex flex-col gap-2 rounded-2xl p-4 transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none"
             >
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-[#4F46E5]/20 bg-[#2563EB]/10 text-[#2563EB] dark:border-[rgba(180,190,255,0.18)] dark:bg-[#8F82FF]/15 dark:text-[#C8C2FF]">
-                <Icon className="h-5 w-5" aria-hidden="true" />
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#2563EB]/20 bg-[#EFF6FF] text-[#2563EB] dark:border-[rgba(180,190,255,0.18)] dark:bg-[#8F82FF]/15 dark:text-[#C8C2FF]">
+                <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
-              <h3 className="font-display text-base font-bold text-[#0B0E26] dark:text-[#FFFFFF]">
+              <h3 className="font-display text-sm font-semibold text-[#1D4ED8] dark:text-[#FFFFFF]">
                 {title}
               </h3>
-              <p className="text-sm leading-relaxed text-[#373E63] dark:text-[#B1B8D6]">
+              <p className="text-xs leading-relaxed text-[#2563EB] dark:text-[#B1B8D6]">
                 {description}
               </p>
             </article>

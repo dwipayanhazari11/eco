@@ -43,7 +43,7 @@ export function SkeletonCard({ className = '' }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`space-y-3 rounded-2xl border border-[#6D5EF5]/12 bg-white/70 p-4 dark:border-[#9B91FF]/14 dark:bg-[#14162A]/70 ${className}`}
+      className={`space-y-3 rounded-2xl border border-blue-100 bg-white/85 p-4 dark:border-[#9B91FF]/14 dark:bg-[#14162A]/70 ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
         <SkeletonLine widthClass="w-2/3" heightClass="h-3.5" />

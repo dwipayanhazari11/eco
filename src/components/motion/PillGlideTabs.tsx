@@ -125,8 +125,8 @@ export function PillGlideTabs<T extends string>({
         fullWidth ? 'grid' : 'inline-flex'
       } ${
         isPill
-          ? 'border-[#6366F1]/18 bg-[linear-gradient(90deg,rgba(239,246,255,0.78)_0%,rgba(255,255,255,0.78)_50%,rgba(245,243,255,0.78)_100%)] shadow-[0_6px_24px_-12px_rgba(99,102,241,0.22)] backdrop-blur-xl dark:border-[rgba(147,197,253,0.18)] dark:bg-[linear-gradient(90deg,rgba(20,32,68,0.62)_0%,rgba(14,18,42,0.58)_50%,rgba(40,22,76,0.62)_100%)] dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.65)]'
-          : 'border-indigo-100/80 bg-[#EEF0FA] dark:border-[rgba(147,197,253,0.16)] dark:bg-[#0D1024]'
+          ? 'border-blue-200/75 bg-[linear-gradient(90deg,rgba(239,246,255,0.92)_0%,rgba(255,255,255,0.94)_50%,rgba(236,253,245,0.88)_100%)] shadow-[0_6px_24px_-12px_rgba(37,99,235,0.16)] backdrop-blur-xl dark:border-[rgba(147,197,253,0.18)] dark:bg-[linear-gradient(90deg,rgba(20,32,68,0.62)_0%,rgba(14,18,42,0.58)_50%,rgba(40,22,76,0.62)_100%)] dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.65)]'
+          : 'border-blue-100 bg-[#EFF6FF] dark:border-[rgba(147,197,253,0.16)] dark:bg-[#0D1024]'
       } ${className}`}
       style={
         fullWidth
@@ -144,8 +144,8 @@ export function PillGlideTabs<T extends string>({
         }}
         className={`eco-pill-indicator pointer-events-none absolute top-1 bottom-1 left-0 transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.34,1.36,0.64,1)] ${indicatorRadiusClass} ${
           isPill
-            ? 'bg-gradient-to-r from-[#4F7CFF] via-[#6D5EF5] to-[#8B5CF6] shadow-[0_6px_18px_-6px_rgba(99,102,241,0.55),inset_0_1px_0_rgba(255,255,255,0.34)]'
-            : 'border border-indigo-100/80 bg-white shadow-xs dark:border-[rgba(147,197,253,0.22)] dark:bg-[#1E2346]'
+            ? 'bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#3B82F6] shadow-[0_6px_18px_-6px_rgba(37,99,235,0.45),inset_0_1px_0_rgba(255,255,255,0.34)] dark:from-[#4F7CFF] dark:via-[#6D5EF5] dark:to-[#8B5CF6] dark:shadow-[0_6px_18px_-6px_rgba(99,102,241,0.55),inset_0_1px_0_rgba(255,255,255,0.34)]'
+            : 'border border-blue-100 bg-white shadow-xs dark:border-[rgba(147,197,253,0.22)] dark:bg-[#1E2346]'
         } ${indicatorClassName}`}
       />
 
@@ -172,11 +172,11 @@ export function PillGlideTabs<T extends string>({
             className={`relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 font-semibold whitespace-nowrap transition-colors duration-200 ${indicatorRadiusClass} ${paddingClass} ${
               isPill
                 ? isActive
-                  ? 'text-white'
-                  : 'text-[#5C5E78] hover:text-[#1C1B33] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]'
+                  ? 'eco-text-on-solid text-white'
+                  : 'text-[#2563EB] hover:text-[#1D4ED8] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]'
                 : isActive
-                  ? 'text-[#1C1B33] dark:text-[#F1F0FB]'
-                  : 'text-[#5C5E78] hover:text-[#1C1B33] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]'
+                  ? 'text-[#1D4ED8] dark:text-[#F1F0FB]'
+                  : 'text-[#2563EB]/75 hover:text-[#1D4ED8] dark:text-[#A7AAC8] dark:hover:text-[#F1F0FB]'
             }`}
           >
             {item.icon}

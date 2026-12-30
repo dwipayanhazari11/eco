@@ -120,12 +120,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
       for (const task of tasks) {
         const nextTask: MeetingTask = { ...task };
-        const status = (task.status ?? 'pending').toLowerCase();
+        const status = (task.status ?? 'pending').trim().toLowerCase();
+        const isCompleted =
+          task.completed === true || status === 'completed' || status === 'done';
         const email = (task.memberEmail || task.email || '').trim();
         const deadlineStr = task.deadline || task.dueDate || '';
         const deadlineMs = parseDeadlineMillis(deadlineStr);
 
-        if (status !== 'pending' || !isValidEmail(email) || deadlineMs === null) {
+        if (isCompleted || status !== 'pending' || !isValidEmail(email) || deadlineMs === null) {
           updatedTasks.push(nextTask);
           continue;
         }

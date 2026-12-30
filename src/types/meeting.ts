@@ -29,6 +29,9 @@ export interface MeetingTask {
   dueWork: string;
   deadline: string;
   status: 'pending' | 'in_progress' | 'completed' | 'done' | string;
+  completed?: boolean;
+  completedAt?: Timestamp | Date | string | number | null;
+  completedBy?: string | null;
   knock48hSent: boolean;
   knock24hSent: boolean;
   // Legacy / optional aliases for backward compatibility

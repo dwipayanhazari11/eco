@@ -194,24 +194,24 @@ export function MeetingRoomPage() {
   })();
 
   return (
-    <div className="eco-canvas-bg relative flex h-dvh flex-col overflow-hidden text-[#0B0E26] dark:text-[#FFFFFF]">
+    <div className="eco-canvas-bg relative flex h-dvh flex-col overflow-hidden text-[#1D4ED8] dark:text-[#FFFFFF]">
       <div aria-hidden="true" className="eco-aurora-layer" />
       <div aria-hidden="true" className="eco-starlight" />
 
       {/* Seamless Translucent Top Bar */}
-      <header className="relative z-50 shrink-0 overflow-visible border-b border-[rgba(79,70,229,0.14)] bg-white/32 backdrop-blur-md dark:border-[rgba(180,190,255,0.12)] dark:bg-[rgba(10,12,26,0.74)]">
+      <header className="relative z-50 shrink-0 overflow-visible border-b border-blue-100/85 bg-white/60 backdrop-blur-md dark:border-[rgba(180,190,255,0.12)] dark:bg-[rgba(10,12,26,0.74)]">
         <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <EcoLogo size="sm" />
 
             <div className="min-w-0 flex flex-wrap items-center gap-2.5">
-              <h1 className="font-display truncate text-sm font-bold tracking-tight text-[#1C1B33] sm:text-base dark:text-[#F1F0FB]">
+              <h1 className="font-display truncate text-sm font-bold tracking-tight text-[#1D4ED8] sm:text-base dark:text-[#F1F0FB]">
                 {meeting?.title || 'ECO Live Room'}
               </h1>
 
               {roomId && (
-                <div className="inline-flex items-center gap-1 rounded-full border border-indigo-100 bg-[#F3F4FC] py-0.5 pr-1 pl-2.5 dark:border-[#9B91FF]/18 dark:bg-[#181B33]">
-                  <code className="font-mono text-[11px] font-medium text-[#5C5E78] dark:text-[#A7AAC8]">
+                <div className="inline-flex items-center gap-1 rounded-full border border-blue-100 bg-[#EFF6FF] py-0.5 pr-1 pl-2.5 dark:border-[#9B91FF]/18 dark:bg-[#181B33]">
+                  <code className="font-mono text-[11px] font-medium text-[#2563EB] dark:text-[#A7AAC8]">
                     {roomId}
                   </code>
                   <ProgressButton
@@ -220,7 +220,7 @@ export function MeetingRoomPage() {
                     status={copied ? 'success' : 'idle'}
                     idleLabel="Copy Invite Link"
                     successLabel="Copied!"
-                    idleIcon={<Copy className="h-3 w-3 text-[#6D5EF5] dark:text-[#C5BFFF]" aria-hidden="true" />}
+                    idleIcon={<Copy className="h-3 w-3 text-[#2563EB] dark:text-[#C5BFFF]" aria-hidden="true" />}
                     successDurationMs={2000}
                     onClick={() => void handleCopyInvite()}
                   />
@@ -244,10 +244,10 @@ export function MeetingRoomPage() {
 
             {meeting && (
               <span
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-indigo-100 bg-white/90 px-3 py-1 text-xs font-semibold text-[#1C1B33] shadow-xs tabular-nums dark:border-[#9B91FF]/20 dark:bg-[#181B33]/90 dark:text-[#F1F0FB]"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-blue-100 bg-white/95 px-3 py-1 text-xs font-semibold text-[#1D4ED8] shadow-xs tabular-nums dark:border-[#9B91FF]/20 dark:bg-[#181B33]/90 dark:text-[#F1F0FB]"
                 title="Participants in room"
               >
-                <Users className="h-3.5 w-3.5 text-[#6D5EF5] dark:text-[#9B91FF]" aria-hidden="true" />
+                <Users className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#9B91FF]" aria-hidden="true" />
                 <span>{participantCount}</span>
               </span>
             )}
@@ -277,7 +277,7 @@ export function MeetingRoomPage() {
           >
             {/* Left 70% Video Stage Skeleton */}
             <section className="relative h-[50dvh] w-full shrink-0 lg:h-full lg:w-[70%]">
-              <div className="flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-indigo-100/80 bg-white/75 p-5 dark:border-[#9B91FF]/18 dark:bg-[#14162A]/85">
+              <div className="flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-blue-100 bg-white/85 p-5 dark:border-[#9B91FF]/18 dark:bg-[#14162A]/85">
                 <div className="flex items-center justify-between">
                   <Skeleton rounded="full" className="h-7 w-36" />
                   <Skeleton rounded="full" className="h-7 w-20" />
@@ -297,8 +297,8 @@ export function MeetingRoomPage() {
 
             {/* Right 30% ECO Assistant Sidebar Skeleton */}
             <section className="min-h-0 w-full flex-1 lg:h-full lg:w-[30%] lg:flex-none">
-              <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-indigo-100/80 bg-white/85 p-4 dark:border-[#9B91FF]/18 dark:bg-[#13162A]/88">
-                <div className="flex items-center justify-between border-b border-indigo-100/70 pb-3 dark:border-[#9B91FF]/14">
+              <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-blue-100 bg-white/92 p-4 dark:border-[#9B91FF]/18 dark:bg-[#13162A]/88">
+                <div className="flex items-center justify-between border-b border-blue-100/80 pb-3 dark:border-[#9B91FF]/14">
                   <div className="flex items-center gap-2.5">
                     <Skeleton rounded="xl" className="h-8 w-8" />
                     <div className="space-y-1.5">
@@ -333,7 +333,7 @@ export function MeetingRoomPage() {
               <p className="text-xs text-rose-800 dark:text-rose-200">{error}</p>
               <Link
                 to="/dashboard"
-                className="inline-flex min-h-9 items-center rounded-full bg-[#6D5EF5] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#5E4EE6]"
+                className="inline-flex min-h-9 items-center rounded-full bg-[#2563EB] px-4 py-1.5 text-xs font-semibold text-white eco-text-on-solid transition hover:bg-[#1D4ED8] dark:bg-[#6D5EF5] dark:hover:bg-[#5E4EE6]"
               >
                 Return to Dashboard
               </Link>
@@ -342,19 +342,19 @@ export function MeetingRoomPage() {
         ) : notFound || !meeting || !roomId || !user ? (
           <main className="flex flex-1 items-center justify-center p-6">
             <div className="eco-glass max-w-md rounded-3xl p-8 text-center">
-              <h2 className="font-display text-xl font-bold text-[#1C1B33] dark:text-[#F1F0FB]">
+              <h2 className="font-display text-xl font-bold text-[#1D4ED8] dark:text-[#F1F0FB]">
                 Meeting room not found
               </h2>
-              <p className="mt-2 text-sm text-[#5C5E78] dark:text-[#A7AAC8]">
+              <p className="mt-2 text-sm text-[#2563EB] dark:text-[#A7AAC8]">
                 No meeting document exists for room{' '}
-                <code className="font-mono font-medium text-[#1C1B33] dark:text-[#F1F0FB]">
+                <code className="font-mono font-medium text-[#1D4ED8] dark:text-[#F1F0FB]">
                   {roomId}
                 </code>
                 .
               </p>
               <Link
                 to="/dashboard"
-                className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-full bg-[#6D5EF5] px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5E4EE6]"
+                className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-full bg-[#2563EB] px-5 py-2 text-sm font-semibold text-white eco-text-on-solid shadow-sm transition hover:bg-[#1D4ED8] dark:bg-[#6D5EF5] dark:hover:bg-[#5E4EE6]"
               >
                 Return to Dashboard
               </Link>
@@ -370,7 +370,7 @@ export function MeetingRoomPage() {
               {raisedHandSummaryChip && (
                 <div
                   aria-live="polite"
-                  className="pointer-events-none absolute top-3 left-3 z-30 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full border border-amber-300/85 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-[#1C1B33] shadow-[0_10px_26px_-8px_rgba(245,158,11,0.38)] backdrop-blur-md dark:border-amber-400/45 dark:bg-[#191C36]/92 dark:text-[#FEF3C7]"
+                  className="pointer-events-none absolute top-3 left-3 z-30 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full border border-amber-300/85 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-[#1D4ED8] shadow-[0_10px_26px_-8px_rgba(245,158,11,0.38)] backdrop-blur-md dark:border-amber-400/45 dark:bg-[#191C36]/92 dark:text-[#FEF3C7]"
                 >
                   <span aria-hidden="true">✋</span>
                   <span className="truncate">{raisedHandSummaryChip}</span>

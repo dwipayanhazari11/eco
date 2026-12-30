@@ -77,7 +77,7 @@ export function ThemeToggle({ compact = false, className = '' }: ThemeToggleProp
       className={`eco-toggle-btn group relative inline-flex shrink-0 cursor-pointer items-center overflow-hidden rounded-full ring-1 ring-inset transition-[background-color,box-shadow] duration-300 ${tokens.track} ${
         isDark
           ? 'bg-[#0E1021]/95 ring-[#9B91FF]/34 shadow-[inset_0_2px_6px_rgba(0,0,0,0.58),0_6px_18px_-8px_rgba(109,94,245,0.55)] hover:ring-[#9B91FF]/55'
-          : 'bg-[#DDE2F5]/95 ring-[#6D5EF5]/24 shadow-[inset_0_2px_5px_rgba(28,27,51,0.12),0_4px_14px_-8px_rgba(109,94,245,0.3)] hover:ring-[#6D5EF5]/42'
+          : 'bg-[#DBEAFE]/95 ring-[#2563EB]/24 shadow-[inset_0_2px_5px_rgba(30,58,138,0.10),0_4px_14px_-8px_rgba(37,99,235,0.26)] hover:ring-[#2563EB]/42'
       } ${className}`}
     >
       {/* Subtle background track icons */}
@@ -90,7 +90,7 @@ export function ThemeToggle({ compact = false, className = '' }: ThemeToggleProp
       <Moon
         aria-hidden="true"
         className={`eco-toggle-icon pointer-events-none absolute top-1/2 -translate-y-1/2 transition-all duration-300 ${tokens.trackIcon} ${tokens.moonInset} ${
-          isDark ? 'scale-50 opacity-0' : 'scale-90 text-[#4C3FD6]/60 opacity-85'
+          isDark ? 'scale-50 opacity-0' : 'scale-90 text-[#2563EB]/60 opacity-85'
         }`}
       />
 
@@ -107,7 +107,7 @@ export function ThemeToggle({ compact = false, className = '' }: ThemeToggleProp
           className={`eco-toggle-squash absolute inset-0 rounded-full ${
             isDark
               ? 'bg-gradient-to-br from-[#A196FF] via-[#7D6FF8] to-[#6D5EF5] shadow-[0_2px_12px_rgba(109,94,245,0.68),inset_0_1px_1px_rgba(255,255,255,0.45)]'
-              : 'bg-white shadow-[0_2px_8px_rgba(28,27,51,0.22),0_0_0_1px_rgba(28,27,51,0.06)]'
+              : 'bg-white shadow-[0_2px_8px_rgba(30,58,138,0.18),0_0_0_1px_rgba(37,99,235,0.10)]'
           }`}
         />
 

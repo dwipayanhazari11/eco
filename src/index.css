@@ -9,31 +9,38 @@
 
 :root {
   color-scheme: light;
-  --eco-bg: #F4F6FF;
-  --eco-bg-soft: #EEF1FF;
+  --eco-bg: #FCFDFF;
+  --eco-bg-soft: #F3FBF9;
   --eco-surface: #FFFFFF;
-  --eco-surface-muted: #EEF1FF;
-  --eco-ink: #0B0E26;
-  --eco-ink-secondary: #373E63;
-  --eco-ink-muted: #646B8E;
-  --eco-accent: #6D5EF5;
-  --eco-accent-bright: #8B5CF6;
+  --eco-surface-muted: #EFF6FF;
+  --eco-ink: #1D4ED8;
+  --eco-ink-secondary: #2563EB;
+  --eco-ink-muted: #6482AD;
+  --eco-accent: #2563EB;
+  --eco-accent-bright: #3B82F6;
   --eco-accent-blue: #2563EB;
-  --eco-accent-text: #3B31B8;
-  --eco-periwinkle: #818CF8;
-  --eco-sky: #60A5FA;
-  --eco-border: rgba(79, 70, 229, 0.22);
-  --eco-glass-bg: rgba(255, 255, 255, 0.72);
-  --eco-glass-border: rgba(79, 70, 229, 0.18);
+  --eco-accent-text: #1D4ED8;
+  --eco-text-shadow-heading: 0 2px 4px rgba(30, 58, 138, 0.22), 0 1px 1px rgba(37, 99, 235, 0.14);
+  --eco-text-shadow-body: 0 1px 2px rgba(30, 58, 138, 0.14);
+  --eco-text-shadow-on-solid: 0 1px 2px rgba(15, 23, 42, 0.28);
+  --eco-drop-shadow-gradient-text: drop-shadow(0 2px 4px rgba(30, 58, 138, 0.20));
+  --eco-drop-shadow-logo: drop-shadow(0 2px 4px rgba(30, 58, 138, 0.18));
+  --eco-periwinkle: #60A5FA;
+  --eco-sky: #38BDF8;
+  --eco-border: rgba(191, 219, 254, 0.85);
+  --eco-glass-bg: rgba(255, 255, 255, 0.90);
+  --eco-glass-border: rgba(186, 230, 253, 0.78);
   --eco-glass-shadow:
-    0 22px 54px -18px rgba(79, 70, 229, 0.2),
-    0 8px 24px -10px rgba(59, 130, 246, 0.14);
-  --eco-skeleton-base: rgba(79, 70, 229, 0.1);
-  --eco-skeleton-sheen: rgba(255, 255, 255, 0.85);
-  --eco-scroll-thumb: rgba(79, 70, 229, 0.28);
-  --eco-scroll-track: #F4F6FF;
+    0 22px 54px -18px rgba(37, 99, 235, 0.14),
+    0 8px 24px -10px rgba(45, 212, 191, 0.10);
+  --eco-skeleton-base: rgba(59, 130, 246, 0.10);
+  --eco-skeleton-sheen: rgba(255, 255, 255, 0.90);
+  --eco-scroll-thumb: rgba(59, 130, 246, 0.28);
+  --eco-scroll-track: #FCFDFF;
+  --eco-cursor-default: url('/cursors/cursor-light.png?v=3') 1 1, auto;
+  --eco-cursor-pointer: url('/cursors/cursor-light.png?v=3') 1 1, pointer;
   scrollbar-color: var(--eco-scroll-thumb) var(--eco-scroll-track);
-  accent-color: #6D5EF5;
+  accent-color: #2563EB;
 }
 
 .dark {
@@ -49,6 +56,11 @@
   --eco-accent-bright: #8B5CF6;
   --eco-accent-blue: #4F7CFF;
   --eco-accent-text: #CCC6FF;
+  --eco-text-shadow-heading: 0 3px 10px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.40);
+  --eco-text-shadow-body: 0 1.5px 3px rgba(0, 0, 0, 0.45);
+  --eco-text-shadow-on-solid: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --eco-drop-shadow-gradient-text: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.52));
+  --eco-drop-shadow-logo: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.48));
   --eco-periwinkle: #93C5FD;
   --eco-sky: #60A5FA;
   --eco-border: rgba(147, 197, 253, 0.16);
@@ -61,16 +73,76 @@
   --eco-skeleton-sheen: rgba(196, 181, 253, 0.16);
   --eco-scroll-thumb: rgba(147, 197, 253, 0.26);
   --eco-scroll-track: #060711;
+  --eco-cursor-default: url('/cursors/cursor-dark.png?v=3') 1 1, auto;
+  --eco-cursor-pointer: url('/cursors/cursor-dark.png?v=3') 1 1, pointer;
 }
 
-body {
-  font-family: var(--font-sans);
-  background-color: var(--eco-bg);
-  color: var(--eco-ink);
+html {
+  scrollbar-gutter: stable;
 }
 
-h1, h2, h3, .font-display {
-  font-family: var(--font-display);
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--eco-bg);
+    color: var(--eco-ink);
+    text-shadow: var(--eco-text-shadow-body);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    text-shadow: var(--eco-text-shadow-heading);
+  }
+
+  button,
+  [role='button'],
+  summary {
+    text-shadow: inherit;
+  }
+
+  input,
+  textarea,
+  select,
+  code,
+  pre {
+    text-shadow: none;
+  }
+}
+
+@layer utilities {
+  .eco-text-on-solid {
+    text-shadow: var(--eco-text-shadow-on-solid);
+  }
+
+  .eco-no-text-shadow,
+  .text-\[9px\],
+  .text-\[10px\] {
+    text-shadow: none;
+  }
+
+  .bg-clip-text.text-transparent {
+    text-shadow: none;
+    filter: var(--eco-drop-shadow-gradient-text);
+  }
+}
+
+.eco-thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--eco-scroll-thumb) transparent;
+}
+
+.eco-thin-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.eco-thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.eco-thin-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--eco-scroll-thumb);
+  border-radius: 9999px;
 }
 
 @supports not (scrollbar-color: auto) {
@@ -96,43 +168,90 @@ h1, h2, h3, .font-display {
   box-shadow: var(--eco-glass-shadow);
 }
 
-/* Luminous base canvas (cool pearl with soft white headline highlight in Light Mode; Dark Mode untouched) */
+/* Blue-to-mint gradient hero heading (zero smeared text-shadow over transparent glyphs) */
+.eco-gradient-heading {
+  background-image: linear-gradient(100deg, #1E3A8A 0%, #1D4ED8 44%, #2563EB 70%, #3AA8A4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+  filter: drop-shadow(0 2px 3px rgba(30, 58, 138, 0.22)) !important;
+}
+
+.dark .eco-gradient-heading {
+  background-image: linear-gradient(100deg, #DBEAFE 0%, #60A5FA 44%, #7CC4FA 72%, #8BE0D4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.65)) drop-shadow(0 1px 2px rgba(37, 99, 235, 0.24)) !important;
+}
+
+.eco-logo-icon-mark {
+  stroke: currentColor;
+}
+
+.dark .eco-logo-icon-mark[data-gradient="true"] {
+  stroke: var(--eco-logo-dark-stroke, currentColor);
+}
+
+/* Luminous base canvas (crisp white -> ultra-faint ice-mint in Light Mode; deep navy in Dark Mode) */
 .eco-canvas-bg {
-  background-color: #F4F6FF;
+  background-color: #FCFDFF;
   background-image:
-    radial-gradient(ellipse 68% 42% at 50% 24%, rgba(255, 255, 255, 0.88) 0%, transparent 70%),
-    linear-gradient(180deg, #F4F6FF 0%, #EFF2FF 55%, #EBEFFF 100%);
+    radial-gradient(ellipse 68% 42% at 50% 24%, rgba(255, 255, 255, 0.96) 0%, transparent 72%),
+    linear-gradient(180deg, #FFFFFF 0%, #FCFDFF 54%, #F4FBF9 100%);
 }
 
 .dark .eco-canvas-bg {
   background-color: #060711;
-  background-image: linear-gradient(180deg, #060711 0%, #090B1C 52%, #0E0B26 100%);
+  background-image: linear-gradient(180deg, #060711 0%, #080C1A 52%, #0A0E1F 100%);
 }
 
-/* Fixed, non-interactive blue + purple ambient aurora washes (zero grid lines, zero orange) */
+/* Fixed, non-interactive light sky-blue + mint-green ambient glow washes (zero grid lines) */
 .eco-aurora-layer {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
   background-image:
-    /* Upper-left blue aurora sweeping down behind left logo & hero edge */
-    radial-gradient(ellipse 60% 56% at 10% 14%, rgba(59, 130, 246, 0.36) 0%, rgba(96, 165, 250, 0.22) 38%, transparent 74%),
-    /* Right / mid-right purple aurora */
-    radial-gradient(ellipse 58% 58% at 90% 34%, rgba(139, 92, 246, 0.36) 0%, rgba(167, 139, 250, 0.20) 42%, transparent 74%),
-    /* Center / lower-hero indigo-violet glow rising behind RippleHalo / primary CTA */
-    radial-gradient(ellipse 54% 40% at 42% 68%, rgba(79, 70, 229, 0.24) 0%, transparent 68%),
-    radial-gradient(ellipse 56% 42% at 62% 74%, rgba(124, 58, 237, 0.26) 0%, transparent 70%);
+    /* Left / bottom-left soft sky-blue glow */
+    radial-gradient(ellipse 55% 60% at 15% 62%, rgba(56, 189, 248, 0.11), rgba(59, 130, 246, 0.05) 45%, transparent 78%),
+    /* Top-left faint ice-blue mist */
+    radial-gradient(ellipse 45% 45% at 8% 12%, rgba(125, 211, 252, 0.10), transparent 72%),
+    /* Right / upper-right soft mint-green glow */
+    radial-gradient(ellipse 58% 62% at 84% 48%, rgba(52, 211, 153, 0.10), rgba(110, 231, 183, 0.05) 48%, transparent 78%),
+    /* Very soft center-bottom seafoam breath */
+    radial-gradient(ellipse 45% 35% at 55% 88%, rgba(94, 234, 212, 0.06), transparent 75%);
 }
 
+/* Extra-whisper-light wash behind /calendar grid so Completed emerald & Deadline amber pills stay distinct */
+:root:not(.dark) .eco-aurora-layer.eco-aurora-calendar {
+  background-image:
+    radial-gradient(ellipse 55% 60% at 14% 62%, rgba(56, 189, 248, 0.06), rgba(59, 130, 246, 0.03) 45%, transparent 78%),
+    radial-gradient(ellipse 45% 45% at 8% 12%, rgba(125, 211, 252, 0.055), transparent 72%),
+    radial-gradient(ellipse 58% 62% at 86% 46%, rgba(52, 211, 153, 0.055), rgba(110, 231, 183, 0.025) 48%, transparent 78%);
+}
+
+/* Dark mode subtle sky-blue + soft mint-aqua ambient wash over deep navy base */
 .dark .eco-aurora-layer {
   background-image:
-    /* Upper-left sapphire-blue mist sweeping diagonally */
-    radial-gradient(ellipse 58% 52% at 14% 12%, rgba(59, 130, 246, 0.26) 0%, rgba(37, 99, 235, 0.18) 38%, transparent 72%),
-    /* Mid-right & behind-rings royal violet / amethyst aurora */
-    radial-gradient(ellipse 58% 54% at 84% 38%, rgba(124, 58, 237, 0.28) 0%, rgba(109, 40, 217, 0.16) 44%, transparent 74%),
-    /* Center-bottom unifying indigo bloom */
-    radial-gradient(ellipse 58% 42% at 50% 70%, rgba(99, 102, 241, 0.22) 0%, rgba(124, 58, 237, 0.16) 45%, transparent 74%);
+    /* Left / bottom-left sky-blue mist */
+    radial-gradient(ellipse 55% 60% at 15% 62%, rgba(59, 130, 246, 0.14), rgba(37, 99, 235, 0.06) 48%, transparent 78%),
+    /* Top-left faint ice-blue glow */
+    radial-gradient(ellipse 45% 45% at 8% 12%, rgba(96, 165, 250, 0.09), transparent 72%),
+    /* Right / upper-right subtle mint-aqua breath */
+    radial-gradient(ellipse 58% 62% at 84% 48%, rgba(94, 214, 198, 0.09), rgba(52, 211, 153, 0.04) 50%, transparent 78%);
+}
+
+/* Calmer Dark mode wash behind /calendar grid so Completed emerald & Deadline amber pills stay sharp */
+.dark .eco-aurora-layer.eco-aurora-calendar {
+  background-image:
+    radial-gradient(ellipse 55% 60% at 15% 62%, rgba(59, 130, 246, 0.10), rgba(37, 99, 235, 0.04) 48%, transparent 78%),
+    radial-gradient(ellipse 45% 45% at 8% 12%, rgba(96, 165, 250, 0.065), transparent 72%),
+    radial-gradient(ellipse 58% 62% at 84% 48%, rgba(94, 214, 198, 0.045), rgba(52, 211, 153, 0.02) 50%, transparent 78%);
 }
 
 /* Ultra-faint starlight speckle (dark mode only, opacity <= 0.08, zero lines) */
@@ -159,31 +278,56 @@ h1, h2, h3, .font-display {
     radial-gradient(1px 1px at 54% 84%, #FFFFFF 100%, transparent);
 }
 
-/* Signature blue-to-violet gradient CTA pill */
+/* Blue-dominant -> sky-blue -> whisper-soft aqua-mint gradient CTA pill (Light & Dark modes) */
 .eco-cta-pill {
-  background: linear-gradient(135deg, #4F7CFF 0%, #6D5EF5 52%, #8B5CF6 100%);
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  color: #FFFFFF;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.30);
+  background-color: transparent;
+  background-image: linear-gradient(100deg, #1D4ED8 0%, #2563EB 45%, #3B90EC 76%, #5DC2BC 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    0 10px 30px -8px rgba(99, 102, 241, 0.48),
-    0 4px 14px -6px rgba(139, 92, 246, 0.34);
+    0 10px 24px -8px rgba(37, 99, 235, 0.28),
+    0 6px 18px -6px rgba(93, 194, 188, 0.14);
 }
 
 .eco-cta-pill:hover:not(:disabled) {
-  background: linear-gradient(135deg, #5E88FF 0%, #6455F2 50%, #7F4FF0 100%);
+  background-color: transparent;
+  background-image: linear-gradient(100deg, #1E40AF 0%, #1D4ED8 45%, #2E83DF 76%, #4BB3AD 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 14px 36px -8px rgba(99, 102, 241, 0.6),
-    0 6px 18px -6px rgba(139, 92, 246, 0.42);
+    inset 0 1px 0 rgba(255, 255, 255, 0.50),
+    0 14px 30px -8px rgba(37, 99, 235, 0.36),
+    0 8px 22px -6px rgba(93, 194, 188, 0.20);
 }
 
 .dark .eco-cta-pill {
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  color: #FFFFFF;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.40) !important;
+  background-color: transparent;
+  background-image: linear-gradient(100deg, #1E40AF 0%, #2563EB 45%, #3892E8 76%, #4FB5B0 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.44),
-    0 0 28px -4px rgba(129, 140, 248, 0.5),
-    0 12px 32px -10px rgba(0, 0, 0, 0.7);
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 10px 28px -8px rgba(37, 99, 235, 0.40),
+    0 6px 20px -6px rgba(79, 181, 176, 0.20);
 }
 
-/* Horizontal blue -> indigo -> purple hairline gradient rims for RippleHalo */
+.dark .eco-cta-pill:hover:not(:disabled) {
+  background-color: transparent;
+  background-image: linear-gradient(100deg, #1D4ED8 0%, #2E6CF0 45%, #46A0F2 76%, #5CC4BF 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    0 14px 32px -8px rgba(37, 99, 235, 0.50),
+    0 8px 22px -6px rgba(79, 181, 176, 0.28);
+}
+
+/* True pill concentric halo rings (no mask-composite/clip-path so left/right arcs never flatten or clip) */
 .eco-halo-ring {
   position: absolute;
   border-radius: 9999px;
@@ -192,88 +336,60 @@ h1, h2, h3, .font-display {
   will-change: transform, opacity;
 }
 
-.eco-halo-ring::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  pointer-events: none;
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
-
-/* Light mode deeper tinted blue -> purple fills + crisp blue-to-violet strokes & white specular rim */
+/* Light mode soft blue-dominant -> sky -> whisper mint rings with gentle outer dissolve */
 .eco-halo-ring-4 {
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.14) 0%, rgba(255, 255, 255, 0.24) 50%, rgba(139, 92, 246, 0.16) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
-}
-.eco-halo-ring-4::before {
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.34) 0%, rgba(255, 255, 255, 0.78) 50%, rgba(124, 58, 237, 0.36) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.055);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.028) 0%, rgba(56, 189, 248, 0.015) 60%, rgba(93, 194, 188, 0.012) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
 .eco-halo-ring-3 {
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.18) 0%, rgba(255, 255, 255, 0.34) 50%, rgba(139, 92, 246, 0.2) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.11);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.055) 0%, rgba(56, 189, 248, 0.03) 60%, rgba(93, 194, 188, 0.024) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
-}
-.eco-halo-ring-3::before {
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.38) 0%, rgba(129, 140, 248, 0.42) 50%, rgba(124, 58, 237, 0.4) 100%);
 }
 
 .eco-halo-ring-2 {
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.22) 0%, rgba(255, 255, 255, 0.46) 50%, rgba(124, 58, 237, 0.24) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78);
-}
-.eco-halo-ring-2::before {
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.42) 0%, rgba(255, 255, 255, 0.85) 50%, rgba(124, 58, 237, 0.44) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.17);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.095) 0%, rgba(56, 189, 248, 0.052) 60%, rgba(93, 194, 188, 0.044) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.84);
 }
 
 .eco-halo-ring-1 {
-  background: linear-gradient(90deg, rgba(79, 70, 229, 0.26) 0%, rgba(255, 255, 255, 0.68) 50%, rgba(124, 58, 237, 0.28) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.24);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.14) 0%, rgba(56, 189, 248, 0.08) 60%, rgba(93, 194, 188, 0.07) 100%);
   box-shadow:
-    0 16px 42px -14px rgba(79, 70, 229, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-.eco-halo-ring-1::before {
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.48) 0%, rgba(255, 255, 255, 0.95) 50%, rgba(124, 58, 237, 0.5) 100%);
+    0 12px 32px -12px rgba(37, 99, 235, 0.18),
+    0 6px 18px -8px rgba(93, 194, 188, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
-/* Dark mode deep glassy interior + luminous sapphire-to-violet gradient rims */
+/* Dark mode soft translucent blue -> light aqua-mint gradient rings with smooth edge fade */
 .dark .eco-halo-ring-4 {
-  background: linear-gradient(90deg, rgba(37, 99, 235, 0.08) 0%, rgba(15, 18, 42, 0.22) 50%, rgba(109, 40, 217, 0.1) 100%);
-  box-shadow: inset 0 1px 0 rgba(191, 219, 254, 0.14);
-}
-.dark .eco-halo-ring-4::before {
-  background: linear-gradient(90deg, rgba(96, 165, 250, 0.24) 0%, rgba(196, 181, 253, 0.18) 50%, rgba(167, 139, 250, 0.26) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.06);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.032) 0%, rgba(56, 189, 248, 0.018) 60%, rgba(94, 214, 198, 0.015) 100%);
+  box-shadow: inset 0 1px 0 rgba(191, 219, 254, 0.10);
 }
 
 .dark .eco-halo-ring-3 {
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.11) 0%, rgba(14, 18, 42, 0.32) 50%, rgba(124, 58, 237, 0.13) 100%);
-  box-shadow: inset 0 1px 0 rgba(191, 219, 254, 0.2);
-}
-.dark .eco-halo-ring-3::before {
-  background: linear-gradient(90deg, rgba(96, 165, 250, 0.28) 0%, rgba(219, 234, 254, 0.26) 50%, rgba(167, 139, 250, 0.3) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.12);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.075) 0%, rgba(56, 189, 248, 0.042) 60%, rgba(94, 214, 198, 0.036) 100%);
+  box-shadow: inset 0 1px 0 rgba(191, 219, 254, 0.16);
 }
 
 .dark .eco-halo-ring-2 {
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.14) 0%, rgba(14, 18, 42, 0.44) 50%, rgba(124, 58, 237, 0.17) 100%);
-  box-shadow: inset 0 1px 0 rgba(219, 234, 254, 0.26);
-}
-.dark .eco-halo-ring-2::before {
-  background: linear-gradient(90deg, rgba(96, 165, 250, 0.34) 0%, rgba(224, 231, 255, 0.32) 50%, rgba(167, 139, 250, 0.36) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.20);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.13) 0%, rgba(56, 189, 248, 0.072) 60%, rgba(94, 214, 198, 0.064) 100%);
+  box-shadow: inset 0 1px 0 rgba(219, 234, 254, 0.22);
 }
 
 .dark .eco-halo-ring-1 {
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.16) 0%, rgba(12, 16, 38, 0.72) 50%, rgba(124, 58, 237, 0.2) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.28);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.20) 0%, rgba(56, 189, 248, 0.11) 60%, rgba(94, 214, 198, 0.10) 100%);
   box-shadow:
-    0 18px 46px -14px rgba(0, 0, 0, 0.76),
-    inset 0 1px 0 rgba(224, 242, 254, 0.42);
-}
-.dark .eco-halo-ring-1::before {
-  background: linear-gradient(90deg, rgba(96, 165, 250, 0.44) 0%, rgba(239, 246, 255, 0.56) 50%, rgba(167, 139, 250, 0.46) 100%);
+    0 16px 40px -14px rgba(0, 0, 0, 0.68),
+    0 8px 22px -12px rgba(94, 214, 198, 0.12),
+    inset 0 1px 0 rgba(224, 242, 254, 0.34);
 }
 
 /* Concentric stadium-pill RippleHalo breathing motion */
@@ -316,8 +432,16 @@ h1, h2, h3, .font-display {
   opacity: 0.06;
 }
 
-/* Soft blurred radial mesh blending sky-blue, indigo, violet, and periwinkle (zero orange) */
+/* Soft blurred radial mesh (Light blue-to-mint mesh; Dark mode preserves purple-blue accents) */
 .eco-mesh-accent {
+  background:
+    radial-gradient(circle at 18% 24%, rgba(147, 197, 253, 0.78), transparent 56%),
+    radial-gradient(circle at 80% 24%, rgba(110, 231, 183, 0.64), transparent 56%),
+    radial-gradient(circle at 68% 78%, rgba(45, 212, 191, 0.56), transparent 58%),
+    radial-gradient(circle at 26% 82%, rgba(59, 130, 246, 0.62), transparent 56%);
+}
+
+.dark .eco-mesh-accent {
   background:
     radial-gradient(circle at 18% 24%, rgba(125, 185, 255, 0.72), transparent 56%),
     radial-gradient(circle at 80% 24%, rgba(143, 130, 255, 0.76), transparent 56%),
@@ -457,15 +581,13 @@ h1, h2, h3, .font-display {
   animation: eco-shimmer 1.5s ease-in-out infinite;
 }
 
-/* Content reveal handoff after skeleton loading */
+/* Content reveal handoff after skeleton loading (pure opacity to avoid route jump) */
 @keyframes eco-handoff-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 
@@ -538,7 +660,7 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background-color: rgba(28, 27, 51, 0.34);
+  background-color: rgba(15, 23, 42, 0.28);
   backdrop-filter: blur(8px);
   overflow: hidden;
   overscroll-behavior: contain;
@@ -549,8 +671,12 @@ dialog::backdrop {
 }
 
 :where(a:any-link, button, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid #6D5EF5;
+  outline: 2px solid #2563EB;
   outline-offset: 2px;
+}
+
+.dark :where(a:any-link, button, input, textarea, select, [tabindex]):focus-visible {
+  outline-color: #6D5EF5;
 }
 
 .visually-hidden:where(:not(:focus-within, :active)) {
@@ -563,4 +689,92 @@ dialog::backdrop {
   padding: 0 !important;
   border: 0 !important;
   white-space: nowrap !important;
+}
+
+/* ============================================================================
+   Theme-Aware Custom Cursors (Desktop fine pointers only)
+   ============================================================================ */
+
+@supports (cursor: image-set(url('/cursors/cursor-light.png?v=3') 1x, url('/cursors/cursor-light@2x.png?v=3') 2x) 1 1, auto) {
+  :root {
+    --eco-cursor-default: image-set(
+      url('/cursors/cursor-light.png?v=3') 1x,
+      url('/cursors/cursor-light@2x.png?v=3') 2x
+    ) 1 1, url('/cursors/cursor-light.png?v=3') 1 1, auto;
+    --eco-cursor-pointer: image-set(
+      url('/cursors/cursor-light.png?v=3') 1x,
+      url('/cursors/cursor-light@2x.png?v=3') 2x
+    ) 1 1, url('/cursors/cursor-light.png?v=3') 1 1, pointer;
+  }
+
+  .dark {
+    --eco-cursor-default: image-set(
+      url('/cursors/cursor-dark.png?v=3') 1x,
+      url('/cursors/cursor-dark@2x.png?v=3') 2x
+    ) 1 1, url('/cursors/cursor-dark.png?v=3') 1 1, auto;
+    --eco-cursor-pointer: image-set(
+      url('/cursors/cursor-dark.png?v=3') 1x,
+      url('/cursors/cursor-dark@2x.png?v=3') 2x
+    ) 1 1, url('/cursors/cursor-dark.png?v=3') 1 1, pointer;
+  }
+}
+
+@media (pointer: fine) {
+  html,
+  body,
+  #root,
+  dialog,
+  .cursor-default,
+  .cursor-auto {
+    cursor: var(--eco-cursor-default);
+  }
+
+  a,
+  a *,
+  button:not(:disabled),
+  button:not(:disabled) *,
+  [role='button']:not([aria-disabled='true']),
+  [role='button']:not([aria-disabled='true']) *,
+  summary,
+  select,
+  label[for],
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='submit']:not(:disabled),
+  input[type='button']:not(:disabled),
+  input[type='reset']:not(:disabled),
+  input[type='file']:not(:disabled),
+  [tabindex]:not([tabindex='-1']):not([aria-disabled='true']),
+  .cursor-pointer {
+    cursor: var(--eco-cursor-pointer);
+  }
+
+  button:disabled,
+  button:disabled *,
+  input:disabled,
+  select:disabled,
+  [aria-disabled='true'],
+  [aria-disabled='true'] *,
+  .cursor-not-allowed,
+  .disabled\:cursor-not-allowed:disabled {
+    cursor: var(--eco-cursor-default);
+  }
+
+  input[type='text']:not(:disabled),
+  input[type='email']:not(:disabled),
+  input[type='password']:not(:disabled),
+  input[type='search']:not(:disabled),
+  input[type='url']:not(:disabled),
+  input[type='tel']:not(:disabled),
+  input[type='number']:not(:disabled),
+  input[type='date']:not(:disabled),
+  input[type='time']:not(:disabled),
+  input[type='datetime-local']:not(:disabled),
+  input:not([type]):not(:disabled),
+  textarea:not(:disabled),
+  [contenteditable='true'],
+  [contenteditable=''],
+  .cursor-text {
+    cursor: text;
+  }
 }

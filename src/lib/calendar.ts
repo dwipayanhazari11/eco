@@ -19,12 +19,28 @@ export interface CalendarDeadlineItem {
   kind: 'deadline';
   id: string;
   roomId: string;
+  taskId: string;
+  taskIndex: number;
+  taskField: 'tasks' | 'actionItems';
   meetingTitle: string;
   title: string;
   assignee: string;
+  memberEmail: string;
   status: string;
+  completed: boolean;
+  completedAt: Date | null;
+  completedBy: string | null;
   dueAt: Date;
   dayKey: string;
+}
+
+/** Checks whether a meeting task should be treated as completed. */
+export function isTaskCompleted(
+  task: Pick<MeetingTask, 'completed' | 'status'>
+): boolean {
+  if (task.completed === true) return true;
+  const normalized = (task.status ?? '').trim().toLowerCase();
+  return normalized === 'completed' || normalized === 'done';
 }
 
 export type CalendarAgendaItem = CalendarMeetingItem | CalendarDeadlineItem;
@@ -253,7 +269,9 @@ export function groupCalendarItemsByDay(
       });
     }
 
-    const rawTasks: MeetingTask[] = Array.isArray(meeting.tasks)
+    const hasTasksArray = Array.isArray(meeting.tasks);
+    const taskField: 'tasks' | 'actionItems' = hasTasksArray ? 'tasks' : 'actionItems';
+    const rawTasks: MeetingTask[] = hasTasksArray
       ? meeting.tasks
       : Array.isArray(meeting.actionItems)
         ? meeting.actionItems
@@ -266,17 +284,27 @@ export function groupCalendarItemsByDay(
       const dayKey = toDayKey(dueAt);
       const taskTitle =
         task.dueWork || task.title || task.task || task.description || `Task ${idx + 1}`;
+      const memberEmail = (task.memberEmail || task.email || '').trim();
       const assignee =
-        task.memberName || task.assignee || task.owner || task.memberEmail || 'Unassigned';
+        task.memberName || task.assignee || task.owner || memberEmail || 'Unassigned';
+      const completed = isTaskCompleted(task);
+      const completedAt = toDateSafe(task.completedAt);
 
       pushToDay(dayKey, {
         kind: 'deadline',
         id: `deadline-${meeting.roomId}-${task.id || idx}`,
         roomId: meeting.roomId,
+        taskId: task.id || '',
+        taskIndex: idx,
+        taskField,
         meetingTitle: meeting.title || meeting.roomId,
         title: taskTitle,
         assignee,
-        status: task.status || 'pending',
+        memberEmail,
+        status: completed ? 'completed' : task.status || 'pending',
+        completed,
+        completedAt,
+        completedBy: task.completedBy ?? null,
         dueAt,
         dayKey,
       });
